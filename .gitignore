@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# local state
+*.sqlite
+*.sqlite3
+*.db
+data/runs/
+scripts/out/
+
+# node / deploy
+node_modules/
+.vercel/
+.netlify/
+
+# os/editor
+.DS_Store
+.idea/
+.vscode/
