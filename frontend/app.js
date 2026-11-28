@@ -144,7 +144,7 @@ function finish(r, e) {
     res.innerHTML = `<b>The agent couldn't finish.</b> ${esc(e.error || e.status || "")}`;
   }
   const name = serviceName(r.service);
-  speak?.(a.cancelled ? `${name} is cancelled.` : e.status === "completed" ? `${name} was not cancelled.` : `${name} failed.`);
+  if (isLive(e)) speak?.(a.cancelled ? `${name} is cancelled.` : e.status === "completed" ? `${name} was not cancelled.` : `${name} failed.`);
   refresh();
 }
 
@@ -171,8 +171,11 @@ function showApproval(r, e) {
     $(".approval-timer", box).textContent = left > 0 ? `If you don't answer in ${left}s, the agent will not pay and will stop.` : "";
     if (left <= 0 || box.hidden) clearInterval(box._t);
   }, 1000);
-  speak?.(e.question);
+  if (isLive(e)) speak?.(e.question);
 }
+
+// Replayed history (page load / reconnect) is drawn but never spoken again.
+const isLive = (e) => !cfg?.now || (e.t || 0) >= cfg.now;
 
 const VAULT_TOOLS = new Set(["list_secrets", "fill_secret_at"]);
 const OUR_TOOLS = new Set(["get_subscription_context", "ask_user", "log_cancellation"]);
@@ -220,9 +223,15 @@ function onEvent(e) {
   }
 }
 
+let lastT = 0;
 function connect() {
   const es = new EventSource("/api/events");
-  es.onmessage = (m) => onEvent(JSON.parse(m.data));
+  es.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.t && e.t <= lastT) return; // already handled before a reconnect replay
+    lastT = Math.max(lastT, e.t || 0);
+    onEvent(e);
+  };
   es.onerror = () => { es.close(); setTimeout(connect, 1500); };
 }
 

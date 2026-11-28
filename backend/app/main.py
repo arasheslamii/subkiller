@@ -205,7 +205,8 @@ async def runs():
 async def cfg():
     return {"services": {k: {"name": v["name"], "url": v["base_url"]()} for k, v in catalog.SERVICES.items()},
             "max_parallel": config.MAX_PARALLEL, "agent": config.H_AGENT_NAME, "model": config.H_MODEL,
-            "llm_labelling": bool(config.ANTHROPIC_API_KEY), "voice": bool(config.ELEVENLABS_API_KEY)}
+            "llm_labelling": bool(config.ANTHROPIC_API_KEY), "voice": bool(config.ELEVENLABS_API_KEY),
+            "now": time.time()}
 
 
 @app.post("/api/reset")
