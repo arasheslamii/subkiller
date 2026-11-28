@@ -1,0 +1,238 @@
+"""Subscription Killer backend: FIND (CSV) → REMIND (dashboard API) → CANCEL (our H agent loop, live over SSE)."""
+import asyncio
+import json
+import time
+import uuid
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import catalog, config, detect, store
+from .h_client import HClient
+from .runner import run_cancellation
+from .tools import ToolBox
+
+FRONTEND = config.ROOT / "frontend"
+app = FastAPI(title="Subscription Killer")
+app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+
+# ---------------- live event bus (SSE) ----------------
+_subscribers: set[asyncio.Queue] = set()
+_history: list[dict] = []  # replay for late/reconnecting clients
+
+
+async def publish(evt: dict):
+    evt = {"t": time.time(), **evt}
+    _history.append(evt)
+    del _history[:-2000]
+    for q in list(_subscribers):
+        q.put_nowait(evt)
+
+
+@app.get("/api/events")
+async def sse(request: Request, replay: int = 1):
+    q: asyncio.Queue = asyncio.Queue()
+    _subscribers.add(q)
+
+    async def gen():
+        try:
+            if replay:
+                for e in list(_history):
+                    yield f"data: {json.dumps(e)}\n\n"
+            while not await request.is_disconnected():
+                try:
+                    e = await asyncio.wait_for(q.get(), timeout=15)
+                    yield f"data: {json.dumps(e)}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+        finally:
+            _subscribers.discard(q)
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---------------- ask_user approvals (human in the loop) ----------------
+_pending: dict[tuple[str, str], asyncio.Future] = {}
+
+
+async def ask_user_ui(session_id: str, call_id: str, question: str, options: list) -> str:
+    fut = asyncio.get_running_loop().create_future()
+    _pending[(session_id, call_id)] = fut
+    run = store.rows("SELECT id, service_key FROM runs WHERE session_id=?", session_id)
+    await publish({"kind": "approval_request", "session_id": session_id, "call_id": call_id, "question": question,
+                   "options": options, "run_id": run[0]["id"] if run else None, "service": run[0]["service_key"] if run else None,
+                   "timeout_s": config.ASK_USER_TIMEOUT_S})
+    try:
+        return await asyncio.wait_for(fut, timeout=config.ASK_USER_TIMEOUT_S)
+    except asyncio.TimeoutError:
+        await publish({"kind": "approval_resolved", "session_id": session_id, "call_id": call_id, "answer": None, "by": "timeout"})
+        raise TimeoutError
+    finally:
+        _pending.pop((session_id, call_id), None)
+
+
+class Approval(BaseModel):
+    answer: str
+
+
+@app.post("/api/approvals/{session_id}/{call_id}")
+async def answer_approval(session_id: str, call_id: str, body: Approval):
+    fut = _pending.get((session_id, call_id))
+    if not fut or fut.done():
+        raise HTTPException(404, "No pending question")
+    fut.set_result(body.answer)
+    await publish({"kind": "approval_resolved", "session_id": session_id, "call_id": call_id, "answer": body.answer, "by": "user"})
+    return {"ok": True}
+
+
+# ---------------- cancellations ----------------
+_sem = asyncio.Semaphore(config.MAX_PARALLEL)
+_active: dict[str, str] = {}  # service_key -> run_id
+h = HClient()
+
+
+def _on_cancelled(key: str, proof: dict):
+    asyncio.get_event_loop().create_task(publish({"kind": "subscription_cancelled", "service": key, **proof}))
+
+
+toolbox = ToolBox(ask_user_ui, on_cancelled=_on_cancelled)
+
+
+async def _run(key: str, run_id: str):
+    try:
+        await publish({"kind": "queued", "run_id": run_id, "service": key})
+        async with _sem:
+            await run_cancellation(key, h, toolbox, publish, run_id=run_id)
+    except Exception as ex:
+        await publish({"kind": "done", "run_id": run_id, "service": key, "status": "failed", "error": str(ex)[:500]})
+    finally:
+        _active.pop(key, None)
+
+
+def _start(key: str) -> str:
+    if key in _active:
+        return _active[key]
+    if not catalog.SERVICES[key]["base_url"]():
+        raise HTTPException(400, f"No public URL configured for {key}")
+    run_id = uuid.uuid4().hex[:12]
+    _active[key] = run_id
+    asyncio.get_event_loop().create_task(_run(key, run_id))
+    return run_id
+
+
+@app.post("/api/cancel/{sub_id}")
+async def cancel(sub_id: str):
+    sub = store.rows("SELECT * FROM subscriptions WHERE id=? OR service_key=?", sub_id, sub_id)
+    key = sub[0]["service_key"] if sub else (sub_id if sub_id in catalog.SERVICES else None)
+    if not key:
+        raise HTTPException(400, "This subscription isn't supported by the agent yet")
+    return {"run_id": _start(key), "service": key}
+
+
+@app.post("/api/cancel-all")
+async def cancel_all():
+    subs = store.rows("SELECT service_key FROM subscriptions WHERE service_key IS NOT NULL AND status='active'")
+    return {"runs": [{"service": s["service_key"], "run_id": _start(s["service_key"])} for s in subs]}
+
+
+# ---------------- FIND / REMIND ----------------
+def _save_subs(subs: list[dict]):
+    with store.db() as c:
+        c.execute("DELETE FROM subscriptions")
+        cancelled = {r["service_key"] for r in c.execute("SELECT service_key FROM cancellations").fetchall()}
+        for s in subs:
+            status = "cancelled" if s.get("service_key") in cancelled else "active"
+            c.execute("INSERT INTO subscriptions (id, merchant, name, category, amount_gbp, frequency, monthly_gbp, last_charge, "
+                      "next_charge, is_trial, trial_ends, service_key, status, data) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (s["id"], s["merchant"], s["name"], s["category"], s["amount_gbp"], s["frequency"], s["monthly_gbp"],
+                       s["last_charge"], s["next_charge"], int(s["is_trial"]), s["trial_ends"], s.get("service_key"), status, json.dumps(s)))
+
+
+async def _ingest(text: str):
+    try:
+        txs = detect.parse_csv(text)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    subs = detect.detect(txs)
+    subs, labeller = await asyncio.to_thread(detect.enrich_with_claude, subs)
+    _save_subs(subs)
+    await publish({"kind": "subscriptions_updated"})
+    return {"transactions": len(txs), "labeller": labeller, **_dashboard()}
+
+
+@app.post("/api/statement")
+async def upload_statement(file: UploadFile):
+    return await _ingest((await file.read()).decode("utf-8", errors="replace"))
+
+
+@app.post("/api/statement/sample")
+async def sample_statement():
+    return await _ingest((config.DATA_DIR / "sample_statement.csv").read_text())
+
+
+def _dashboard():
+    subs = []
+    for r in store.rows("SELECT * FROM subscriptions"):
+        d = json.loads(r["data"])
+        d["status"] = r["status"]
+        proof = store.rows("SELECT * FROM cancellations WHERE service_key=?", r["service_key"]) if r["service_key"] else []
+        d["proof"] = proof[0] if proof and r["status"] == "cancelled" else None
+        d["active_run"] = _active.get(r["service_key"]) if r["service_key"] else None
+        subs.append(d)
+    subs.sort(key=lambda s: (s["status"] == "cancelled", not s["is_trial"], s["next_charge"]))
+    active = [s for s in subs if s["status"] == "active"]
+    saved = [s for s in subs if s["status"] == "cancelled"]
+    return {"subscriptions": subs,
+            "total_monthly_gbp": round(sum(s["monthly_gbp"] for s in active), 2),
+            "saved_monthly_gbp": round(sum(s["monthly_gbp"] for s in saved), 2),
+            "trials_ending_soon": [s["name"] for s in active if s["is_trial"] and s["days_to_next"] <= 7]}
+
+
+@app.get("/api/subscriptions")
+async def subscriptions():
+    return _dashboard()
+
+
+@app.get("/api/runs")
+async def runs():
+    return store.rows("SELECT * FROM runs ORDER BY started DESC LIMIT 50")
+
+
+@app.get("/api/config")
+async def cfg():
+    return {"services": {k: {"name": v["name"], "url": v["base_url"]()} for k, v in catalog.SERVICES.items()},
+            "max_parallel": config.MAX_PARALLEL, "agent": config.H_AGENT_NAME, "model": config.H_MODEL,
+            "llm_labelling": bool(config.ANTHROPIC_API_KEY), "voice": bool(config.ELEVENLABS_API_KEY)}
+
+
+@app.post("/api/reset")
+async def reset():
+    store.execute("DELETE FROM cancellations")
+    store.execute("UPDATE subscriptions SET status='active'")
+    _history.clear()
+    await publish({"kind": "subscriptions_updated"})
+    return _dashboard()
+
+
+# ---------------- screenshots (key stays server-side) ----------------
+@app.get("/api/shot")
+async def shot(src: str):
+    if not src.startswith(config.H_BASE_URL.split("/api/")[0] + "/"):
+        raise HTTPException(400, "bad src")
+    r = await h.http.get(src, follow_redirects=False)
+    if r.status_code in (301, 302, 303, 307) and r.headers.get("location"):
+        return RedirectResponse(r.headers["location"], status_code=302)
+    raise HTTPException(502, f"screenshot fetch failed: {r.status_code}")
+
+
+@app.get("/")
+async def index():
+    return FileResponse(FRONTEND / "index.html")
+
+
+@app.on_event("startup")
+async def _startup():
+    store.init()
