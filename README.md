@@ -10,10 +10,16 @@ Built solo in one day for the H Company Computer Use Agents Hackathon, London, 2
 
 | | |
 |---|---|
-| Live app | https://web-production-edb89714.up.railway.app (passcode supplied with the submission) |
+| Live app | See [Try it live](#try-it-live) below |
 | Demo video | `killswitch-demo.mp4` (submitted alongside; ~2 min with voiceover) |
 | Sites the agents cancel on | [StreamFlix](https://streamflix-navy-delta.vercel.app), [FitGym](https://fitgym-ecru-psi.vercel.app), [Calmly](https://calmly-sigma.vercel.app) (our mock dark-pattern sites; "Reset demo" in each footer) |
 | Demo script and Q&A | [docs/demo-script.md](docs/demo-script.md) |
+
+## Try it live
+
+**Live demo:** https://web-production-edb89714.up.railway.app/?key=unsub-7635
+
+Hackathon demo. Opens directly, no passcode prompt. Please press **Reset** before starting.
 
 ## How we use our sponsors' tech
 
