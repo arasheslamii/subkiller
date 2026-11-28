@@ -36,7 +36,9 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1440, "height": 900}, record_video_dir=str(OUT / "video_tmp"),
                         record_video_size={"width": 1440, "height": 900})
     pg = ctx.new_page()
-    said = []
+    said, errs = [], []
+    pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
+    pg.on("console", lambda m: m.type == "error" and errs.append(f"console: {m.text} @ {m.location.get('url', '')}"))
     pg.on("response", lambda r: "/api/voice/" in r.url and said.append(f"{r.request.method} {r.url.split('/api/voice/')[1][:70]} -> {r.status}"))
     pg.goto(args.url + (f"?key={args.key}" if args.key else ""))
     time.sleep(1)
@@ -70,6 +72,7 @@ with sync_playwright() as p:
     time.sleep(6)  # hold on the stamps / savings
     pg.evaluate("window.scrollTo(0, 0)")
     time.sleep(2)
+    print("console errors:", errs or "none")
     if said:
         print("voice calls:", *said, sep="\n  ")
     video = pg.video.path()
