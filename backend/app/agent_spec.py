@@ -60,6 +60,13 @@ ANSWER_FORMAT = {
 }
 
 
+MEMORY_INSTRUCTIONS = """
+Memory (you have persistent notes shared across sessions):
+- Right after get_subscription_context, read your memory note for this site (key = the site's host name, e.g. "fitgym-ecru-psi.vercel.app"). If it exists, follow that path directly instead of exploring.
+- After the site confirms the cancellation, save or update that note: the exact click path from the logged-in home page to the confirmation, which buttons were decoys, and any required form inputs (no passwords). Keep it under 80 words.
+"""
+
+
 def agent_spec(vault_id: str | None, memory: bool = False) -> dict:
     env = {
         "id": "browser",
@@ -82,4 +89,5 @@ def agent_spec(vault_id: str | None, memory: bool = False) -> dict:
     }
     if memory:
         spec["memory"] = {"namespace": "subscription-killer"}
+        spec["instructions"] = INSTRUCTIONS + MEMORY_INSTRUCTIONS
     return spec
