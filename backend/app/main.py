@@ -6,11 +6,11 @@ import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import catalog, config, detect, store
+from . import catalog, config, detect, store, voice
 from .h_client import HClient
 from .runner import run_cancellation
 from .tools import ToolBox
@@ -215,6 +215,48 @@ async def reset():
     _history.clear()
     await publish({"kind": "subscriptions_updated"})
     return _dashboard()
+
+
+# ---------------- voice (ElevenLabs if configured, else the browser does STT/TTS) ----------------
+class VoiceText(BaseModel):
+    text: str
+
+
+def _voice_act(text: str) -> dict:
+    cmd = voice.parse_command(text)
+    if cmd["action"] == "cancel":
+        cmd["run_id"] = _start(cmd["service"])
+    elif cmd["action"] == "cancel_all":
+        subs = store.rows("SELECT service_key FROM subscriptions WHERE service_key IS NOT NULL AND status='active'")
+        keys = [s["service_key"] for s in subs] or list(catalog.SERVICES)
+        cmd["runs"] = [{"service": k, "run_id": _start(k)} for k in keys]
+    return {"text": text, **cmd}
+
+
+@app.post("/api/voice/command")
+async def voice_command(body: VoiceText):
+    return _voice_act(body.text)
+
+
+@app.post("/api/voice/listen")
+async def voice_listen(file: UploadFile):
+    if not config.ELEVENLABS_API_KEY:
+        raise HTTPException(400, "ElevenLabs is not configured")
+    try:
+        text = await voice.transcribe(await file.read(), file.filename or "speech.webm", file.content_type)
+    except Exception as ex:
+        raise HTTPException(502, f"Speech-to-text failed: {str(ex)[:200]}")
+    return _voice_act(text)
+
+
+@app.get("/api/voice/say")
+async def voice_say(text: str):
+    if not config.ELEVENLABS_API_KEY:
+        raise HTTPException(400, "ElevenLabs is not configured")
+    try:
+        return Response(await voice.tts(text), media_type="audio/mpeg", headers={"Cache-Control": "max-age=3600"})
+    except Exception as ex:
+        raise HTTPException(502, f"Text-to-speech failed: {str(ex)[:200]}")
 
 
 # ---------------- screenshots (key stays server-side) ----------------

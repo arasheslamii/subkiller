@@ -143,6 +143,8 @@ function finish(r, e) {
     setStatus(r, "Failed");
     res.innerHTML = `<b>The agent couldn't finish.</b> ${esc(e.error || e.status || "")}`;
   }
+  const name = serviceName(r.service);
+  speak?.(a.cancelled ? `${name} is cancelled.` : e.status === "completed" ? `${name} was not cancelled.` : `${name} failed.`);
   refresh();
 }
 

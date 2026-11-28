@@ -28,6 +28,10 @@ button, input, label { font: inherit; }
 .btn.wide { width: 100%; padding: 14px; font-size: 16px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 
+#btn-voice.listening { background: var(--stamp); border-color: var(--stamp); color: white; animation: pulse 1.2s ease-in-out infinite; }
+.voice-bubble { position: fixed; top: 84px; right: 28px; z-index: 30; max-width: 340px; background: var(--ink); color: white; border-radius: 12px; padding: 12px 16px; font-size: 15px; box-shadow: 0 18px 40px -20px rgba(27, 36, 64, .6); }
+.voice-bubble b { font-weight: 600; }
+
 /* layout */
 .layout { display: grid; grid-template-columns: minmax(360px, 440px) 1fr; gap: 28px; padding: 4px 28px 40px; align-items: start; }
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; padding: 4px 16px 32px; } .top { padding: 16px; flex-wrap: wrap; } }

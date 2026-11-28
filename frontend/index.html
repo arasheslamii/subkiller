@@ -20,12 +20,13 @@
     </div>
   </div>
   <div class="top-actions">
-    <button class="btn ghost" id="btn-voice" hidden title="Say: cancel my gym">🎙 Speak</button>
+    <button class="btn ghost" id="btn-voice" hidden title="Say: cancel my gym">Speak</button>
     <label class="btn ghost" for="file">Upload statement CSV</label>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
     <button class="btn ghost" id="btn-reset" title="Reset demo state">Reset</button>
   </div>
 </header>
+<div class="voice-bubble" id="voice-bubble" role="status" aria-live="polite" hidden></div>
 
 <main class="layout">
   <section class="receipt-col" aria-label="Your subscriptions">
@@ -88,5 +89,6 @@
 </template>
 
 <script src="/static/app.js"></script>
+<script src="/static/voice.js"></script>
 </body>
 </html>
