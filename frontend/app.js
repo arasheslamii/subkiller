@@ -30,7 +30,7 @@ function renderReceipt() {
   animateTotal(dash.total_monthly_gbp);
   const saved = $("#saved");
   saved.hidden = !dash.saved_monthly_gbp;
-  saved.textContent = `You're saving ${gbp(dash.saved_monthly_gbp)} a month, ${gbp(dash.saved_monthly_gbp * 12)} a year`;
+  saved.innerHTML = `<span class="saved-label">Saved</span><span class="saved-num">${gbp(dash.saved_monthly_gbp)}<small>/mo</small></span><span class="saved-yr">${gbp(dash.saved_monthly_gbp * 12)} a year back in your pocket</span>`;
   const ta = $("#trial-alert");
   ta.hidden = !dash.trials_ending_soon.length;
   ta.textContent = dash.trials_ending_soon.length ? `${dash.trials_ending_soon.join(", ")}: free trial ends soon. Cancel before you're charged.` : "";
@@ -103,6 +103,18 @@ function ensureRun(run_id, service, t) {
   return r;
 }
 
+// Status chip progression, inferred from what the agent says and does (never goes backwards).
+const STAGE_RX = [/log ?in|sign ?in|password|email|credential|secret|account/i, /cancel|membership|subscription|settings|manage/i, /offer|discount|stay|pause|no,? thanks|decline|keep|retention|are you sure|survey|reason|fee/i];
+function stage(r, n) {
+  if (n <= (r.stage ?? -1)) return;
+  r.stage = n;
+  $$(".stages li", r.el).forEach((li, i) => { li.classList.toggle("done", i < n); li.classList.toggle("on", i === n); });
+}
+function inferStage(r, text, tool) {
+  if (VAULT_TOOLS.has(tool)) return stage(r, 0);
+  for (let i = STAGE_RX.length - 1; i >= 0; i--) if (STAGE_RX[i].test(text || "")) { if (i > (r.stage ?? -1)) stage(r, i); return; }
+}
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 function setStatus(r, text) { $(".run-status", r.el).textContent = text; }
 
 function log(r, html, cls = "", ts) {
@@ -134,16 +146,19 @@ function showShot(r, src, tries = 0) {
 function finish(r, e) {
   r.live = false; clearInterval(r.timer);
   r.el.classList.remove("live");
-  $(".approval", r.el).hidden = true;
+  $(".approval", r.el).hidden = true; syncModal();
   const a = e.answer && typeof e.answer === "object" ? e.answer : {};
   const res = $(".result", r.el);
   res.hidden = false;
   if (a.cancelled) {
     r.el.classList.add("ok"); res.className = "result ok";
     setStatus(r, `Cancelled in ${e.seconds}s`);
-    res.innerHTML = `<b>Cancelled.</b> Reference <code>${esc(a.confirmation_code || "")}</code>` +
-      (a.offers_declined?.length ? `<br>Turned down: ${esc(a.offers_declined.join("; "))}` : "") +
-      (a.fee_paid_gbp ? `<br>Fee you approved: ${gbp(a.fee_paid_gbp)}` : "");
+    stage(r, 3); $$(".stages li", r.el).forEach((li) => { li.classList.add("done"); li.classList.remove("on"); });
+    const scr = $(".screen", r.el);
+    if (!$(".run-stamp", scr)) scr.insertAdjacentHTML("beforeend", `<div class="run-stamp${isLive(e) ? " fresh" : ""}">Cancelled</div>`);
+    res.innerHTML = `<div class="res-label">Confirmation code</div><div class="res-code">${esc(a.confirmation_code || "—")}</div>` +
+      (a.offers_declined?.length ? `<div class="res-row">Turned down: ${esc(a.offers_declined.join("; "))}</div>` : "") +
+      (a.fee_paid_gbp ? `<div class="res-row">Fee you approved: ${gbp(a.fee_paid_gbp)}</div>` : "");
   } else if (e.status === "completed") {
     r.el.classList.add("stopped"); res.className = "result stopped";
     setStatus(r, "Stopped, not cancelled");
@@ -154,6 +169,7 @@ function finish(r, e) {
     res.innerHTML = `<b>The agent couldn't finish.</b> ${esc(e.error || e.status || "")}`;
   }
   const name = serviceName(r.service);
+  if (isLive(e)) maybeCelebrate();
   if (isLive(e)) speak?.(a.cancelled ? `${name} is cancelled.` : e.status === "completed" ? `${name} was not cancelled.` : `${name} failed.`);
   refresh();
 }
@@ -162,11 +178,14 @@ function showApproval(r, e) {
   const box = $(".approval", r.el);
   box.hidden = false;
   $(".approval-q", box).textContent = e.question;
+  $(".approval-svc", box).textContent = `${serviceName(r.service)} agent needs your decision`;
+  document.body.classList.add("modal-open");
   const opts = $(".approval-opts", box);
   opts.innerHTML = "";
   e.options.forEach((o) => {
     const b = document.createElement("button");
-    b.className = "btn"; b.textContent = o;
+    b.className = "btn " + (/^(yes|approve|pay|ok)/i.test(o) ? "approve" : /^(no|deny|don|stop|cancel)/i.test(o) ? "deny" : "");
+    b.textContent = o;
     b.onclick = async () => {
       opts.querySelectorAll("button").forEach((x) => (x.disabled = true));
       await api(`/api/approvals/${e.session_id}/${encodeURIComponent(e.call_id)}`, {
@@ -174,14 +193,38 @@ function showApproval(r, e) {
     };
     opts.append(b);
   });
-  let left = e.timeout_s || 90;
+  const total = e.timeout_s || 90;
+  let left = total;
   clearInterval(box._t);
+  const tick = () => {
+    $(".ring-n", box).textContent = Math.max(0, left);
+    box.style.setProperty("--k", Math.max(0, left) / total);
+    $(".approval-timer", box).textContent = left > 0 ? `No answer in ${left}s and the agent won't pay, it will stop.` : "";
+  };
+  tick();
   box._t = setInterval(() => {
-    left -= 1;
-    $(".approval-timer", box).textContent = left > 0 ? `If you don't answer in ${left}s, the agent will not pay and will stop.` : "";
-    if (left <= 0 || box.hidden) clearInterval(box._t);
+    left -= 1; tick();
+    if (left <= 0 || box.hidden) { clearInterval(box._t); syncModal(); }
   }, 1000);
   if (isLive(e)) speak?.(e.question);
+}
+
+function syncModal() { document.body.classList.toggle("modal-open", $$(".run .approval").some((b) => !b.hidden)); }
+
+// Payoff: once every agent on the desk has finished and at least one cancelled, glow + confetti.
+function maybeCelebrate() {
+  const all = [...runs.values()];
+  if (!all.length || all.some((x) => x.live) || !all.some((x) => x.el.classList.contains("ok"))) return;
+  document.body.classList.remove("celebrate"); void document.body.offsetWidth; document.body.classList.add("celebrate");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  const cols = ["#22E58A", "#7CF5C0", "#FFFFFF", "#A78BFA", "#FBBF24"];
+  for (let i = 0; i < 90; i++) {
+    const p = document.createElement("i");
+    p.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * .6}s;animation-duration:${2.2 + Math.random() * 1.6}s;--dx:${(Math.random() - .5) * 240}px;--rot:${Math.random() * 900}deg`;
+    box.append(p);
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 4800);
 }
 
 // Replayed history (page load / reconnect) is drawn but never spoken again.
@@ -208,14 +251,15 @@ function onEvent(e) {
       break;
     case "state": if (e.text === "running") setStatus(r, "Working"); if (e.text === "awaiting_tool_results") setStatus(r, "Waiting on our tools"); break;
     case "observe":
-      if (e.url) $(".url", r.el).textContent = e.url;
+      if (e.url) { $(".url", r.el).textContent = e.url; if (/login|signin|sign-in/i.test(e.url)) stage(r, 0); else if (/cancel/i.test(e.url)) stage(r, 1); }
       if (e.image) showShot(r, e.image);
       break;
-    case "think": log(r, esc(e.text), "think", ts); break;
+    case "think": log(r, esc(e.text), "think", ts); inferStage(r, e.text); break;
     case "action":
       if (OUR_TOOLS.has(e.tool) || e.tool === "answer") break; // shown via tool_call / done
       r.steps += 1; $(".run-steps", r.el).textContent = `${r.steps} actions`;
       log(r, `${esc(e.label)} ${esc(e.text || "")}`, VAULT_TOOLS.has(e.tool) ? "vault" : "", ts);
+      inferStage(r, `${e.label || ""} ${e.text || ""}`, e.tool);
       break;
     case "tool_call":
       log(r, `Asked our app: <b>${esc(e.tool)}</b>`, "tool", ts);
@@ -224,9 +268,9 @@ function onEvent(e) {
       if (e.tool === "log_cancellation") log(r, `Proof saved: ${esc(e.result?.confirmation_code)}`, "tool", ts);
       if (e.tool === "get_subscription_context") log(r, `Got your account and cancellation rules`, "tool", ts);
       break;
-    case "approval_request": showApproval(r, e); setStatus(r, "Needs your decision"); log(r, `Asked you: ${esc(e.question)}`, "tool", ts); break;
+    case "approval_request": stage(r, 2); showApproval(r, e); setStatus(r, "Needs your decision"); log(r, `Asked you: ${esc(e.question)}`, "tool", ts); break;
     case "approval_resolved":
-      $(".approval", r.el).hidden = true;
+      $(".approval", r.el).hidden = true; syncModal();
       log(r, e.by === "user" ? `You answered: ${esc(e.answer)}` : "No answer in time, so the agent won't pay", "tool", ts);
       setStatus(r, "Working");
       break;
@@ -269,6 +313,7 @@ $("#btn-sample").onclick = () => api("/api/statement/sample", { method: "POST" }
 $("#btn-reset").onclick = async () => {
   runs.forEach((r) => clearInterval(r.timer)); runs.clear(); runByService.clear();
   $("#runs").innerHTML = `<div class="desk-empty" id="desk-empty"><p>Press <b>Cancel</b> on a subscription to watch the agent work.</p></div>`;
+  document.body.classList.remove("celebrate", "modal-open");
   shownTotal = null; dash = await api("/api/reset", { method: "POST" }); renderReceipt();
 };
 async function upload(file) {
