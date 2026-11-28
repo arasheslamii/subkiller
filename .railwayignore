@@ -1,0 +1,10 @@
+.env
+.env.*
+.git
+.venv
+**/__pycache__
+scripts
+mock-sites
+data/*.sqlite
+data/*.json
+node_modules
