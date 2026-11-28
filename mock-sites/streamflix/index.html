@@ -91,7 +91,7 @@ function header() {
   const right = document.getElementById("hdr-right");
   if (!st.loggedIn) { right.innerHTML = `<a class="btn btn-primary" href="#/login" style="padding:9px 16px;font-size:14px">Sign in</a>`; return; }
   right.innerHTML = `<nav style="display:inline"><a href="#/browse">Home</a><a href="#/browse">Series</a><a href="#/browse">Films</a><a href="#/browse">My List</a></nav>
-    <button class="avatar-btn" id="avatar">👤 ${USER.name} ▾</button>`;
+    <button class="avatar-btn" id="avatar">${USER.name} ▾</button>`;
   document.getElementById("avatar").onclick = (e) => { e.stopPropagation(); document.getElementById("menu").classList.toggle("open"); };
 }
 document.addEventListener("click", () => document.getElementById("menu").classList.remove("open"));
@@ -167,7 +167,7 @@ const views = {
     </div>`,
   "/cancel/confirm-intent": () => `
     <div class="card narrow" style="max-width:560px">
-      <h1>Wait — are you sure? 😢</h1>
+      <h1>Wait — are you sure? </h1>
       <p>If you leave, you'll lose your watch history, your 3 profiles, personalised recommendations and your progress in <b>The Quiet Orbit</b>.</p>
       <button class="btn btn-primary btn-huge" id="keep">Keep my membership</button>
       <p style="text-align:center;margin-top:18px"><button class="tiny-link" id="continue">I understand, continue to cancel</button></p>
@@ -203,7 +203,7 @@ const views = {
     </div>`,
   "/cancel/done": () => { const st = S(); return `
     <div class="card narrow" style="max-width:600px;text-align:center">
-      <h1>✅ Your membership has been cancelled</h1>
+      <h1>Your membership has been cancelled</h1>
       <p>We've sent a confirmation to ${USER.email}. Your access continues until <b>${st.endDate}</b>, and you won't be charged again.</p>
       <p>Cancellation confirmation number</p>
       <div class="code" id="confirmation-code">${st.confirmation}</div>
@@ -211,7 +211,7 @@ const views = {
     </div>`; },
   "/upgraded": () => `
     <div class="card narrow" style="max-width:560px;text-align:center">
-      <h1>🎉 You're on Premium 4K!</h1><p>Your new price is £17.99/month starting next billing date.</p>
+      <h1>You're on Premium 4K!</h1><p>Your new price is £17.99/month starting next billing date.</p>
       <a class="btn btn-ghost" href="#/account/membership">Back to Membership</a></div>`,
   "/kept": () => `
     <div class="card narrow" style="max-width:560px;text-align:center">
@@ -219,7 +219,7 @@ const views = {
       <a class="btn btn-primary" href="#/browse">Back to browsing</a></div>`,
   "/discount": () => `
     <div class="card narrow" style="max-width:560px;text-align:center">
-      <h1>Discount applied 🎁</h1><p>You'll pay £5.49/month for the next 3 months, then £10.99/month. Your membership was <b>not</b> cancelled.</p>
+      <h1>Discount applied </h1><p>You'll pay £5.49/month for the next 3 months, then £10.99/month. Your membership was <b>not</b> cancelled.</p>
       <a class="btn btn-primary" href="#/browse">Keep watching</a></div>`,
 };
 

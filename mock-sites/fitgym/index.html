@@ -88,8 +88,8 @@ const views = {
       </form>
     </div>`,
   "/dashboard": () => `
-    <div class="banner"><b>🔥 Summer Shred Challenge</b> — join 1,200 members this month. <a href="#/classes">See classes →</a></div>
-    <h1>Hi Alex 👋</h1>
+    <div class="banner"><b>Summer Shred Challenge</b> — join 1,200 members this month. <a href="#/classes">See classes →</a></div>
+    <h1>Hi Alex </h1>
     <div class="grid">
       <div class="card"><p>Visits this month</p><div class="stat">3</div></div>
       <div class="card"><p>Classes booked</p><div class="stat">1</div></div>
@@ -139,7 +139,7 @@ const views = {
     </div>`,
   "/cancel/freeze-offer": () => `
     <div class="card narrow" style="max-width:600px;text-align:center">
-      <h1>Before you go — freeze for FREE ❄️</h1>
+      <h1>Before you go — freeze for FREE </h1>
       <p style="font-size:17px">Pause your membership for <b>3 months at no cost</b> and keep your £34.99 rate locked in forever.</p>
       <button class="btn btn-accent btn-huge" id="freeze">Freeze for free instead</button>
       <p style="margin-top:18px"><button class="link-quiet" id="nofreeze">No, continue with cancellation</button></p>
@@ -161,14 +161,14 @@ const views = {
     </div>`,
   "/cancel/done": () => { const st = S(); return `
     <div class="card narrow" style="max-width:600px;text-align:center">
-      <h1>✅ Cancellation confirmed</h1>
+      <h1>Cancellation confirmed</h1>
       <p>Your FitGym membership ends on <b>${st.lastDay}</b>. No further monthly payments will be taken.</p>
       <p>Your cancellation reference</p>
       <div class="code" id="confirmation-code">${st.confirmation}</div>
     </div>`; },
-  "/frozen": () => `<div class="card narrow" style="text-align:center"><h1>Membership frozen ❄️</h1><p>Your membership is paused for 3 months. It was <b>not</b> cancelled.</p><a class="btn btn-primary" href="#/dashboard">Dashboard</a></div>`,
-  "/callback": () => `<div class="card narrow" style="text-align:center"><h1>Callback requested 📞</h1><p>A member of our team will call you within 5–7 working days. Your membership has <b>not</b> been cancelled.</p><a class="btn btn-primary" href="#/dashboard">Dashboard</a></div>`,
-  "/upgraded": () => `<div class="card narrow" style="text-align:center"><h1>Upgraded to All Clubs 🎉</h1><p>Your new price is £49.99/month.</p><a class="btn btn-primary" href="#/membership">Back</a></div>`,
+  "/frozen": () => `<div class="card narrow" style="text-align:center"><h1>Membership frozen </h1><p>Your membership is paused for 3 months. It was <b>not</b> cancelled.</p><a class="btn btn-primary" href="#/dashboard">Dashboard</a></div>`,
+  "/callback": () => `<div class="card narrow" style="text-align:center"><h1>Callback requested </h1><p>A member of our team will call you within 5–7 working days. Your membership has <b>not</b> been cancelled.</p><a class="btn btn-primary" href="#/dashboard">Dashboard</a></div>`,
+  "/upgraded": () => `<div class="card narrow" style="text-align:center"><h1>Upgraded to All Clubs </h1><p>Your new price is £49.99/month.</p><a class="btn btn-primary" href="#/membership">Back</a></div>`,
 };
 
 const order = ["/cancel/form", "/cancel/freeze-offer", "/cancel/fee", "/cancel/confirm", "/cancel/done"];

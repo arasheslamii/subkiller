@@ -211,7 +211,7 @@ async def cfg():
 @app.post("/api/reset")
 async def reset():
     store.execute("DELETE FROM cancellations")
-    store.execute("UPDATE subscriptions SET status='active'")
+    store.execute("DELETE FROM subscriptions")
     _history.clear()
     await publish({"kind": "subscriptions_updated"})
     return _dashboard()

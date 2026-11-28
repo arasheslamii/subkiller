@@ -1,1 +1,92 @@
-<!doctype html><title>placeholder</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription Killer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2215%22 fill=%22%23C8102E%22/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">✂</span>
+    <div>
+      <h1>Subscription Killer</h1>
+      <p class="tagline">Find your subscriptions. Get reminded. Let an agent cancel them.</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btn-voice" hidden title="Say: cancel my gym">🎙 Speak</button>
+    <label class="btn ghost" for="file">Upload statement CSV</label>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+    <button class="btn ghost" id="btn-reset" title="Reset demo state">Reset</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="receipt-col" aria-label="Your subscriptions">
+    <div class="receipt" id="receipt">
+      <div class="empty" id="empty">
+        <h2>Drop in a bank statement</h2>
+        <p>We scan three months of transactions for anything that charges you on repeat.</p>
+        <button class="btn primary" id="btn-sample">Use the sample statement</button>
+        <p class="hint">or drag a CSV anywhere on this page</p>
+      </div>
+      <div id="filled" hidden>
+        <div class="total-block">
+          <div class="total-label">You pay every month</div>
+          <div class="total" id="total">£0.00</div>
+          <div class="saved" id="saved" hidden></div>
+        </div>
+        <div class="trial-alert" id="trial-alert" hidden></div>
+        <div class="receipt-meta" id="receipt-meta"></div>
+        <ol class="items" id="items"></ol>
+        <div class="receipt-foot">
+          <button class="btn primary wide" id="btn-cancel-all">Cancel everything the agent can reach</button>
+          <p class="hint" id="parallel-hint"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="desk" aria-label="Agent activity">
+    <div class="desk-head">
+      <h2>Agent desk</h2>
+      <p id="desk-sub">Cancellations run here in a real cloud browser, driven by an H Company agent.</p>
+    </div>
+    <div class="runs" id="runs">
+      <div class="desk-empty" id="desk-empty">
+        <p>Press <b>Cancel</b> on a subscription. You'll watch the agent log in, dig out the hidden cancel link and turn down every “are you sure?”.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<template id="run-tpl">
+  <article class="run">
+    <header class="run-head">
+      <div class="run-title"><span class="dot"></span><b class="run-name"></b><span class="run-status"></span></div>
+      <div class="run-meta"><span class="run-clock">0:00</span><span class="run-steps"></span>
+        <a class="run-link agent-view" target="_blank" rel="noopener" hidden>Agent View</a></div>
+    </header>
+    <div class="browser">
+      <div class="browser-bar"><span class="lights"><i></i><i></i><i></i></span><span class="url">starting cloud browser…</span></div>
+      <div class="screen"><img alt="Latest screenshot from the agent's browser" hidden><div class="screen-wait">Booting a fresh browser in H's cloud…</div></div>
+    </div>
+    <div class="approval" hidden>
+      <p class="approval-q"></p>
+      <div class="approval-opts"></div>
+      <p class="approval-timer"></p>
+    </div>
+    <ol class="log"></ol>
+    <div class="result" hidden></div>
+  </article>
+</template>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

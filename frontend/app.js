@@ -1,0 +1,247 @@
+// Subscription Killer dashboard — vanilla JS, live over SSE.
+const $ = (s, el = document) => el.querySelector(s);
+const gbp = (n) => "£" + Number(n || 0).toFixed(2);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let dash = null, cfg = null, shownTotal = null;
+const runs = new Map();          // run_id -> {el, service, t0, steps, timer}
+const runByService = new Map();  // service -> run_id
+const freshStamps = new Set();
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+}
+
+// ---------------- receipt (FIND + REMIND) ----------------
+function dueText(s) {
+  const d = s.days_to_next;
+  if (s.is_trial) return `<span class="soon">Trial ends ${d <= 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`}</span>, then ${gbp(s.amount_gbp)}/mo`;
+  const when = new Date(s.next_charge).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const freq = { weekly: "every week", monthly: "monthly", quarterly: "every 3 months", annual: "yearly" }[s.frequency] || s.frequency;
+  const per = s.frequency === "weekly" ? `${gbp(s.amount_gbp)} a week, ` : "";
+  return `${per}${freq}, next ${d <= 3 ? `<span class="soon">${when}</span>` : when}`;
+}
+
+function renderReceipt() {
+  const has = dash && dash.subscriptions.length;
+  $("#empty").hidden = !!has; $("#filled").hidden = !has;
+  if (!has) return;
+  animateTotal(dash.total_monthly_gbp);
+  const saved = $("#saved");
+  saved.hidden = !dash.saved_monthly_gbp;
+  saved.textContent = `You're saving ${gbp(dash.saved_monthly_gbp)} a month, ${gbp(dash.saved_monthly_gbp * 12)} a year`;
+  const ta = $("#trial-alert");
+  ta.hidden = !dash.trials_ending_soon.length;
+  ta.textContent = dash.trials_ending_soon.length ? `${dash.trials_ending_soon.join(", ")}: free trial ends soon. Cancel before you're charged.` : "";
+  const active = dash.subscriptions.filter((s) => s.status === "active").length;
+  $("#receipt-meta").textContent = `${dash.subscriptions.length} recurring charges found, ${active} still active`;
+  $("#items").innerHTML = dash.subscriptions.map((s) => {
+    const running = s.service_key && runByService.has(s.service_key) && runs.get(runByService.get(s.service_key))?.live;
+    const cls = ["item", s.is_trial && "trial", s.status === "cancelled" && "cancelled", running && "running"].filter(Boolean).join(" ");
+    let act;
+    if (s.status === "cancelled") act = "";
+    else if (s.agent_cancellable) act = running ? `<span class="manual">Agent working…</span>` : `<button class="btn primary" data-cancel="${s.id}">Cancel</button>`;
+    else act = `<span class="manual">Agent can't reach this yet</span>`;
+    const stamp = s.status === "cancelled" && s.proof
+      ? `<div class="stamp ${freshStamps.has(s.service_key) ? "fresh" : ""}">Cancelled<small>${esc(s.proof.confirmation_code)}</small></div>` : "";
+    return `<li class="${cls}">
+      <div class="item-name">${esc(s.name)}</div><div class="item-amt">${gbp(s.monthly_gbp)}</div>
+      <div class="item-sub">${dueText(s)}</div><div class="item-act">${act}</div>${stamp}</li>`;
+  }).join("");
+  freshStamps.clear();
+  const reachable = dash.subscriptions.filter((s) => s.agent_cancellable && s.status === "active").length;
+  $("#btn-cancel-all").disabled = !reachable;
+  $("#btn-cancel-all").textContent = reachable ? `Cancel all ${reachable} the agent can reach` : "Nothing left for the agent to cancel";
+  $("#parallel-hint").textContent = cfg ? `Runs up to ${cfg.max_parallel} cloud browsers in parallel.` : "";
+}
+
+function animateTotal(target) {
+  const el = $("#total");
+  const from = shownTotal ?? target;
+  shownTotal = target;
+  if (from === target || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = gbp(target); return; }
+  const t0 = performance.now(), dur = 1100;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = gbp(from + (target - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+async function refresh() { dash = await api("/api/subscriptions"); renderReceipt(); }
+
+// ---------------- agent desk (CANCEL) ----------------
+function serviceName(key) { return cfg?.services?.[key]?.name || key; }
+
+function ensureRun(run_id, service, t) {
+  if (runs.has(run_id)) return runs.get(run_id);
+  $("#desk-empty")?.remove();
+  const el = $("#run-tpl").content.firstElementChild.cloneNode(true);
+  $(".run-name", el).textContent = serviceName(service);
+  $("#runs").prepend(el);
+  const r = { el, service, t0: t ? Math.min(t * 1000, Date.now()) : Date.now(), steps: 0, live: true };
+  r.timer = setInterval(() => {
+    const s = Math.floor((Date.now() - r.t0) / 1000);
+    $(".run-clock", el).textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }, 500);
+  runs.set(run_id, r);
+  runByService.set(service, run_id);
+  setStatus(r, "Queued");
+  el.classList.add("live");
+  return r;
+}
+
+function setStatus(r, text) { $(".run-status", r.el).textContent = text; }
+
+function log(r, html, cls = "", ts) {
+  const ol = $(".log", r.el);
+  const s = Math.max(0, Math.floor(((ts ? ts * 1000 : Date.now()) - r.t0) / 1000));
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="t">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span><span class="${cls}">${html}</span>`;
+  const atBottom = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 40;
+  ol.append(li);
+  if (atBottom) ol.scrollTop = ol.scrollHeight;
+}
+
+function showShot(r, src) {
+  const img = $(".screen img", r.el);
+  const pre = new Image();
+  pre.onload = () => { img.src = pre.src; img.hidden = false; $(".screen-wait", r.el)?.remove(); };
+  pre.src = "/api/shot?src=" + encodeURIComponent(src);
+}
+
+function finish(r, e) {
+  r.live = false; clearInterval(r.timer);
+  r.el.classList.remove("live");
+  $(".approval", r.el).hidden = true;
+  const a = e.answer && typeof e.answer === "object" ? e.answer : {};
+  const res = $(".result", r.el);
+  res.hidden = false;
+  if (a.cancelled) {
+    r.el.classList.add("ok"); res.className = "result ok";
+    setStatus(r, `Cancelled in ${e.seconds}s`);
+    res.innerHTML = `<b>Cancelled.</b> Reference <code>${esc(a.confirmation_code || "")}</code>` +
+      (a.offers_declined?.length ? `<br>Turned down: ${esc(a.offers_declined.join("; "))}` : "") +
+      (a.fee_paid_gbp ? `<br>Fee you approved: ${gbp(a.fee_paid_gbp)}` : "");
+  } else if (e.status === "completed") {
+    r.el.classList.add("stopped"); res.className = "result stopped";
+    setStatus(r, "Stopped, not cancelled");
+    res.innerHTML = `<b>Not cancelled.</b> ${esc(a.summary || (typeof e.answer === "string" ? e.answer : ""))}`;
+  } else {
+    r.el.classList.add("fail"); res.className = "result fail";
+    setStatus(r, "Failed");
+    res.innerHTML = `<b>The agent couldn't finish.</b> ${esc(e.error || e.status || "")}`;
+  }
+  refresh();
+}
+
+function showApproval(r, e) {
+  const box = $(".approval", r.el);
+  box.hidden = false;
+  $(".approval-q", box).textContent = e.question;
+  const opts = $(".approval-opts", box);
+  opts.innerHTML = "";
+  e.options.forEach((o) => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = o;
+    b.onclick = async () => {
+      opts.querySelectorAll("button").forEach((x) => (x.disabled = true));
+      await api(`/api/approvals/${e.session_id}/${encodeURIComponent(e.call_id)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answer: o }) }).catch(() => {});
+    };
+    opts.append(b);
+  });
+  let left = e.timeout_s || 90;
+  clearInterval(box._t);
+  box._t = setInterval(() => {
+    left -= 1;
+    $(".approval-timer", box).textContent = left > 0 ? `If you don't answer in ${left}s, the agent will not pay and will stop.` : "";
+    if (left <= 0 || box.hidden) clearInterval(box._t);
+  }, 1000);
+  speak?.(e.question);
+}
+
+const VAULT_TOOLS = new Set(["list_secrets", "fill_secret_at"]);
+const OUR_TOOLS = new Set(["get_subscription_context", "ask_user", "log_cancellation"]);
+
+function onEvent(e) {
+  const k = e.kind;
+  if (k === "subscriptions_updated") return refresh();
+  if (k === "subscription_cancelled") { freshStamps.add(e.service); return refresh(); }
+  if (!e.run_id) return;
+  const r = ensureRun(e.run_id, e.service, e.t);
+  const ts = e.t;
+  switch (k) {
+    case "queued": setStatus(r, "Waiting for a free browser"); renderReceipt(); break;
+    case "session":
+      setStatus(r, "Starting");
+      if (e.agent_view_url) { const a = $(".agent-view", r.el); a.href = e.agent_view_url; a.hidden = false; }
+      log(r, "Started an H agent session in a fresh cloud browser", "", ts);
+      break;
+    case "state": if (e.text === "running") setStatus(r, "Working"); if (e.text === "awaiting_tool_results") setStatus(r, "Waiting on our tools"); break;
+    case "observe":
+      if (e.url) $(".url", r.el).textContent = e.url;
+      if (e.image) showShot(r, e.image);
+      break;
+    case "think": log(r, esc(e.text), "think", ts); break;
+    case "action":
+      if (OUR_TOOLS.has(e.tool) || e.tool === "answer") break; // shown via tool_call / done
+      r.steps += 1; $(".run-steps", r.el).textContent = `${r.steps} actions`;
+      log(r, `${esc(e.label)} ${esc(e.text || "")}`, VAULT_TOOLS.has(e.tool) ? "vault" : "", ts);
+      break;
+    case "tool_call":
+      log(r, `Asked our app: <b>${esc(e.tool)}</b>`, "tool", ts);
+      break;
+    case "tool_result":
+      if (e.tool === "log_cancellation") log(r, `Proof saved: ${esc(e.result?.confirmation_code)}`, "tool", ts);
+      if (e.tool === "get_subscription_context") log(r, `Got your account and cancellation rules`, "tool", ts);
+      break;
+    case "approval_request": showApproval(r, e); setStatus(r, "Needs your decision"); log(r, `Asked you: ${esc(e.question)}`, "tool", ts); break;
+    case "approval_resolved":
+      $(".approval", r.el).hidden = true;
+      log(r, e.by === "user" ? `You answered: ${esc(e.answer)}` : "No answer in time, so the agent won't pay", "tool", ts);
+      setStatus(r, "Working");
+      break;
+    case "error": log(r, esc(e.text), "err", ts); break;
+    case "done": finish(r, e); break;
+  }
+}
+
+function connect() {
+  const es = new EventSource("/api/events");
+  es.onmessage = (m) => onEvent(JSON.parse(m.data));
+  es.onerror = () => { es.close(); setTimeout(connect, 1500); };
+}
+
+// ---------------- actions ----------------
+document.addEventListener("click", async (ev) => {
+  const id = ev.target?.dataset?.cancel;
+  if (id) { ev.target.disabled = true; await api(`/api/cancel/${id}`, { method: "POST" }).catch((x) => alertBox(x.message)); }
+});
+$("#btn-cancel-all").onclick = () => api("/api/cancel-all", { method: "POST" }).catch((x) => alertBox(x.message));
+$("#btn-sample").onclick = () => api("/api/statement/sample", { method: "POST" }).then((d) => { dash = d; renderReceipt(); });
+$("#btn-reset").onclick = async () => {
+  runs.forEach((r) => clearInterval(r.timer)); runs.clear(); runByService.clear();
+  $("#runs").innerHTML = `<div class="desk-empty" id="desk-empty"><p>Press <b>Cancel</b> on a subscription to watch the agent work.</p></div>`;
+  shownTotal = null; dash = await api("/api/reset", { method: "POST" }); renderReceipt();
+};
+async function upload(file) {
+  const fd = new FormData(); fd.append("file", file);
+  try { dash = await api("/api/statement", { method: "POST", body: fd }); renderReceipt(); } catch (x) { alertBox(x.message); }
+}
+$("#file").onchange = (e) => e.target.files[0] && upload(e.target.files[0]);
+["dragenter", "dragover"].forEach((t) => addEventListener(t, (e) => { e.preventDefault(); document.body.classList.add("dragging"); }));
+["dragleave", "drop"].forEach((t) => addEventListener(t, (e) => { e.preventDefault(); document.body.classList.remove("dragging"); }));
+addEventListener("drop", (e) => e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]));
+function alertBox(msg) { $("#desk-sub").textContent = msg; }
+
+// voice hook (stretch, filled in by voice.js if present)
+let speak = null;
+
+(async () => {
+  cfg = await api("/api/config");
+  await refresh();
+  connect();
+})();
