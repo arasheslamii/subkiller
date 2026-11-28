@@ -73,6 +73,9 @@ button, input, label { font: inherit; }
 .desk-head h2 { margin: 6px 0 2px; font-size: 22px; }
 .desk-head p { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
 .runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+/* three agents side by side on a laptop/projector: the 'all at once' moment must fit one screen */
+@media (min-width: 1200px) { .layout { grid-template-columns: minmax(340px, 400px) 1fr; } .runs { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .runs .log { max-height: 190px; font-size: 13px; } .runs .run-title { font-size: 16px; } .runs .run-head { flex-wrap: wrap; row-gap: 2px; } .runs .run-meta { gap: 8px; } .run-status, .run-link { white-space: nowrap; } .runs .result { font-size: 13px; } }
 .desk-empty { border: 2px dashed #B9C1D0; border-radius: 14px; padding: 40px; color: var(--ink-2); text-align: center; }
 .desk-empty p { max-width: 46ch; margin: 0 auto; }
 

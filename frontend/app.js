@@ -227,9 +227,11 @@ function connect() {
 // ---------------- actions ----------------
 document.addEventListener("click", async (ev) => {
   const id = ev.target?.dataset?.cancel;
-  if (id) { ev.target.disabled = true; await api(`/api/cancel/${id}`, { method: "POST" }).catch((x) => alertBox(x.message)); }
+  if (id) { ev.target.disabled = true; showDesk(); await api(`/api/cancel/${id}`, { method: "POST" }).catch((x) => alertBox(x.message)); }
 });
-$("#btn-cancel-all").onclick = () => api("/api/cancel-all", { method: "POST" }).catch((x) => alertBox(x.message));
+// bring the agent desk into view so everyone watches the browsers start
+const showDesk = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+$("#btn-cancel-all").onclick = () => { showDesk(); api("/api/cancel-all", { method: "POST" }).catch((x) => alertBox(x.message)); };
 $("#btn-sample").onclick = () => api("/api/statement/sample", { method: "POST" }).then((d) => { dash = d; renderReceipt(); });
 $("#btn-reset").onclick = async () => {
   runs.forEach((r) => clearInterval(r.timer)); runs.clear(); runByService.clear();
