@@ -27,7 +27,7 @@ Hackathon demo. Opens directly, no passcode prompt. Please press **Reset** befor
 
 On the live demo, press **Reset**, then **Upload statement CSV** (or drag a file onto the page). Killswitch finds the subscriptions in it, and any it can cancel get a **Cancel** button.
 
-**CSV format:** three columns, `Date,Description,Amount`, one transaction per row.
+**CSV format:** three columns, `Date,Description,Amount`, one transaction per row. (The snippet shows the format only; a real file needs at least two charges per merchant, so cover two or three months.)
 
 ```csv
 Date,Description,Amount
