@@ -21,6 +21,8 @@ Built solo in one day for the H Company Computer Use Agents Hackathon, London, 2
 
 Hackathon demo. Opens directly, no passcode prompt. Please press **Reset** before starting.
 
+**How to use it:** press **Use the sample statement**, then either click **Speak** and say *"Cancel everything"* (or *"Cancel my gym"*), or just click **Cancel all 3 at once**. Three AI agents log in, find the hidden cancel pages and turn down every offer for you. The only thing you do is approve the £15 FitGym fee when it asks.
+
 ## How we use our sponsors' tech
 
 ### H Company Agents API: the agents that do the cancelling
