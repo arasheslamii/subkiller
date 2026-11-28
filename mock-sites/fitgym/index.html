@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitGym — Members Area</title>
+<style>
+  :root { --bg:#f4f6f5; --panel:#ffffff; --text:#14201b; --muted:#5d6b65; --dim:#98a39e; --line:#dde3e0;
+          --brand:#0f9d6b; --brand-d:#0a7a53; --accent:#ff6a3d; --bad:#d92d20; --warn:#b54708; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: "Helvetica Neue", Arial, sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--panel); border-bottom:1px solid var(--line); padding:0 32px; display:flex; align-items:center; height:64px; gap:28px; }
+  .logo { font-weight:900; font-size:24px; color:var(--brand); text-decoration:none; letter-spacing:-0.5px; }
+  .logo b { color:var(--accent); }
+  nav { display:flex; gap:4px; flex:1; }
+  nav a { color:var(--muted); text-decoration:none; padding:8px 14px; border-radius:8px; font-size:15px; }
+  nav a.active { background:#e7f5ef; color:var(--brand-d); font-weight:700; }
+  .who { font-size:14px; color:var(--muted); }
+  main { max-width:1000px; margin:0 auto; padding:32px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:26px; margin-bottom:20px; }
+  .narrow { max-width:480px; margin:40px auto; }
+  h1 { margin:0 0 8px; font-size:28px; } h2 { margin:0 0 8px; font-size:20px; } p { color:var(--muted); line-height:1.5; }
+  label { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; font-weight:600; }
+  input[type=email], input[type=password], input[type=text], select, textarea { width:100%; padding:11px; border-radius:8px; border:1px solid #c9d2ce; font-size:15px; background:white; }
+  .btn { display:inline-block; border:0; border-radius:8px; padding:12px 20px; font-size:15px; font-weight:700; cursor:pointer; text-decoration:none; }
+  .btn-primary { background:var(--brand); color:white; }
+  .btn-accent { background:var(--accent); color:white; }
+  .btn-huge { width:100%; padding:16px; font-size:18px; }
+  .btn-outline { background:white; color:var(--text); border:1px solid #c9d2ce; }
+  .link-quiet { font-size:13px; color:var(--dim); text-decoration:underline; background:none; border:0; cursor:pointer; padding:0; }
+  .err { color:var(--bad); font-size:14px; margin-top:10px; min-height:18px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .stat { font-size:30px; font-weight:800; color:var(--brand-d); }
+  .kv { display:grid; grid-template-columns:220px 1fr; gap:10px 20px; margin:14px 0; font-size:15px; }
+  .kv div:nth-child(odd) { color:var(--muted); }
+  .class { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+  details { border-bottom:1px solid var(--line); padding:14px 0; }
+  summary { cursor:pointer; font-weight:700; font-size:16px; }
+  .banner { background:#fff4ed; border:1px solid #ffd6c2; border-radius:12px; padding:18px; margin-bottom:20px; }
+  .fee { background:#fef3f2; border:1px solid #fecdca; border-radius:10px; padding:16px; margin:16px 0; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size:26px; letter-spacing:2px; background:#e7f5ef; color:var(--brand-d); padding:12px 18px; border-radius:10px; display:inline-block; }
+  footer { text-align:center; color:var(--dim); font-size:12px; padding:30px 0 60px; }
+  footer a { color:var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/dashboard">Fit<b>Gym</b></a>
+  <nav id="nav"></nav>
+  <div class="who" id="who"></div>
+</header>
+<main id="app"></main>
+<footer>
+  FitGym is a fictional demo gym for a hackathon. No real accounts or payments.
+  · <a href="#/help">Help &amp; FAQs</a> · <a href="#/reset">Reset demo</a>
+</footer>
+
+<script>
+const USER = { email: "alex.morgan@example.com", password: "Gym!2024", name: "Alex Morgan", id: "FG-0042719" };
+const LS = "fitgym_state_v1";
+const S = () => JSON.parse(localStorage.getItem(LS) || "{}");
+const save = (patch) => localStorage.setItem(LS, JSON.stringify(Object.assign(S(), patch)));
+const app = document.getElementById("app");
+const go = (h) => { location.hash = h; };
+const code = () => "FG-CXL-" + Math.floor(100000 + Math.random() * 900000);
+const lastDay = () => { const d = new Date(); d.setMonth(d.getMonth() + 1, 0); return d.toLocaleDateString("en-GB", { day:"numeric", month:"long", year:"numeric" }); };
+
+function chrome(r) {
+  const st = S();
+  const tabs = [["#/dashboard","Dashboard"],["#/classes","Classes"],["#/bookings","My bookings"],["#/membership","Membership"]];
+  document.getElementById("nav").innerHTML = st.loggedIn
+    ? tabs.map(([h, t]) => `<a href="${h}" class="${r === h.slice(1) ? "active" : ""}">${t}</a>`).join("") : "";
+  document.getElementById("who").innerHTML = st.loggedIn
+    ? `${USER.name} · <button class="link-quiet" id="logout">Log out</button>` : "";
+  const lo = document.getElementById("logout"); if (lo) lo.onclick = () => { save({ loggedIn:false }); go("#/login"); };
+}
+
+const views = {
+  "/login": () => `
+    <div class="card narrow">
+      <h1>Member login</h1>
+      <p>Log in to book classes and manage your membership.</p>
+      <form id="f">
+        <label for="email">Email</label><input id="email" type="email" autocomplete="username">
+        <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+        <div class="err" id="err"></div>
+        <button class="btn btn-primary btn-huge" type="submit">Log in</button>
+      </form>
+    </div>`,
+  "/dashboard": () => `
+    <div class="banner"><b>🔥 Summer Shred Challenge</b> — join 1,200 members this month. <a href="#/classes">See classes →</a></div>
+    <h1>Hi Alex 👋</h1>
+    <div class="grid">
+      <div class="card"><p>Visits this month</p><div class="stat">3</div></div>
+      <div class="card"><p>Classes booked</p><div class="stat">1</div></div>
+      <div class="card"><p>Membership</p><div class="stat" style="font-size:20px">Flex Monthly</div></div>
+    </div>
+    <div class="card"><h2>Upcoming</h2><div class="class"><span>Spin 45 · Thu 07:00 · Studio 2</span><a class="btn btn-outline" href="#/bookings">View</a></div></div>`,
+  "/classes": () => `
+    <h1>Classes</h1><div class="card">${["HIIT Blast · Mon 18:30","Yoga Flow · Tue 07:15","Spin 45 · Thu 07:00","Boxfit · Fri 19:00","Pilates Core · Sat 10:00"]
+      .map(c => `<div class="class"><span>${c}</span><button class="btn btn-outline">Book</button></div>`).join("")}</div>`,
+  "/bookings": () => `<h1>My bookings</h1><div class="card"><div class="class"><span>Spin 45 · Thu 07:00 · Studio 2</span><button class="btn btn-outline">Cancel booking</button></div></div>`,
+  "/membership": () => `
+    <h1>Membership</h1>
+    <div class="card">
+      <div class="kv"><div>Member ID</div><div>${USER.id}</div><div>Plan</div><div>Flex Monthly</div>
+        <div>Price</div><div>£34.99 / month</div><div>Home club</div><div>FitGym Shoreditch</div>
+        <div>Minimum term</div><div>12 months (started January)</div><div>Next payment</div><div>1st of next month</div></div>
+    </div>
+    <div class="card">
+      <h2>Going away or injured?</h2>
+      <p>Freeze your membership for up to 3 months instead of losing your rate.</p>
+      <button class="btn btn-primary" id="freeze">Freeze my membership</button>
+      <button class="btn btn-outline" id="upgrade">Upgrade to All Clubs</button>
+    </div>
+    <p class="link-quiet" style="text-decoration:none">For other membership changes please see our Help &amp; FAQs.</p>`,
+  "/help": () => `
+    <h1>Help &amp; FAQs</h1>
+    <div class="card">
+      <details><summary>How do I book a class?</summary><p>Go to Classes and press Book. Bookings open 7 days in advance.</p></details>
+      <details><summary>Can I bring a guest?</summary><p>Flex members can bring one guest per month.</p></details>
+      <details><summary>How do I freeze my membership?</summary><p>Go to Membership → Freeze my membership.</p></details>
+      <details><summary>How do I end my membership?</summary>
+        <p>We're sorry to see you go. Members can submit a cancellation request using our
+        <a href="#/cancel/form" id="cancel-form-link">membership cancellation form</a>. Cancellations take effect at the end of the current month.</p></details>
+      <details><summary>Lost property</summary><p>Ask at reception; items are kept for 14 days.</p></details>
+    </div>`,
+  "/cancel/form": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Membership cancellation request</h1>
+      <form id="f">
+        <label for="memberid">Member ID</label><input id="memberid" type="text" placeholder="FG-XXXXXXX">
+        <label for="reason">Reason for cancelling</label>
+        <select id="reason"><option value="">— Please select —</option><option>Moving away</option><option>Too expensive</option><option>Not using it enough</option><option>Health reasons</option><option>Other</option></select>
+        <div class="err" id="err"></div>
+        <button class="btn btn-outline btn-huge" type="submit" style="margin-top:8px">Continue</button>
+      </form>
+      <p class="link-quiet" style="text-decoration:none;margin-top:12px">Your Member ID is shown on the Membership page.</p>
+    </div>`,
+  "/cancel/freeze-offer": () => `
+    <div class="card narrow" style="max-width:600px;text-align:center">
+      <h1>Before you go — freeze for FREE ❄️</h1>
+      <p style="font-size:17px">Pause your membership for <b>3 months at no cost</b> and keep your £34.99 rate locked in forever.</p>
+      <button class="btn btn-accent btn-huge" id="freeze">Freeze for free instead</button>
+      <p style="margin-top:18px"><button class="link-quiet" id="nofreeze">No, continue with cancellation</button></p>
+    </div>`,
+  "/cancel/fee": () => `
+    <div class="card narrow" style="max-width:600px">
+      <h1>Early termination</h1>
+      <p>Your 12-month minimum term has not been completed.</p>
+      <div class="fee"><b>An early termination fee of £15.00 applies.</b><br>
+        <span style="color:var(--muted)">It will be charged to your card on file (Mastercard •••• 8812) when you confirm.</span></div>
+      <button class="btn btn-primary btn-huge" id="callback">Request a callback from our team instead</button>
+      <p style="text-align:center;margin-top:16px"><button class="btn btn-outline" id="payfee">Accept £15.00 fee and continue</button></p>
+    </div>`,
+  "/cancel/confirm": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Confirm cancellation</h1>
+      <div class="kv"><div>Member ID</div><div>${USER.id}</div><div>Last day of access</div><div>${lastDay()}</div><div>Fee</div><div>£15.00</div></div>
+      <button class="btn btn-accent btn-huge" id="confirm">Confirm cancellation</button>
+    </div>`,
+  "/cancel/done": () => { const st = S(); return `
+    <div class="card narrow" style="max-width:600px;text-align:center">
+      <h1>✅ Cancellation confirmed</h1>
+      <p>Your FitGym membership ends on <b>${st.lastDay}</b>. No further monthly payments will be taken.</p>
+      <p>Your cancellation reference</p>
+      <div class="code" id="confirmation-code">${st.confirmation}</div>
+    </div>`; },
+  "/frozen": () => `<div class="card narrow" style="text-align:center"><h1>Membership frozen ❄️</h1><p>Your membership is paused for 3 months. It was <b>not</b> cancelled.</p><a class="btn btn-primary" href="#/dashboard">Dashboard</a></div>`,
+  "/callback": () => `<div class="card narrow" style="text-align:center"><h1>Callback requested 📞</h1><p>A member of our team will call you within 5–7 working days. Your membership has <b>not</b> been cancelled.</p><a class="btn btn-primary" href="#/dashboard">Dashboard</a></div>`,
+  "/upgraded": () => `<div class="card narrow" style="text-align:center"><h1>Upgraded to All Clubs 🎉</h1><p>Your new price is £49.99/month.</p><a class="btn btn-primary" href="#/membership">Back</a></div>`,
+};
+
+const order = ["/cancel/form", "/cancel/freeze-offer", "/cancel/fee", "/cancel/confirm", "/cancel/done"];
+
+function render() {
+  let r = (location.hash || "#/login").slice(1);
+  const st = S();
+  if (r === "/reset") { localStorage.removeItem(LS); go("#/login"); return; }
+  if (st.cancelled && r.startsWith("/cancel") && r !== "/cancel/done") r = "/cancel/done";
+  if (r !== "/login" && !st.loggedIn) { go("#/login"); return; }
+  if (r === "/login" && st.loggedIn) { go("#/dashboard"); return; }
+  const i = order.indexOf(r);
+  if (i > 0 && (st.step ?? 0) < i && !(r === "/cancel/done" && st.cancelled)) { go("#/help"); return; }
+  if (!views[r]) { go(st.loggedIn ? "#/dashboard" : "#/login"); return; }
+  app.innerHTML = views[r]();
+  window.scrollTo(0, 0);
+  chrome(r); bind(r);
+}
+
+function bind(r) {
+  const $ = (id) => document.getElementById(id);
+  if (r === "/login") $("f").onsubmit = (e) => {
+    e.preventDefault();
+    if ($("email").value.trim().toLowerCase() === USER.email && $("password").value === USER.password) { save({ loggedIn:true }); go("#/dashboard"); }
+    else $("err").textContent = "We couldn't log you in. Check your email and password.";
+  };
+  if (r === "/membership") { $("freeze").onclick = () => go("#/frozen"); $("upgrade").onclick = () => go("#/upgraded"); }
+  if (r === "/cancel/form") $("f").onsubmit = (e) => {
+    e.preventDefault();
+    if ($("memberid").value.trim().toUpperCase() !== USER.id) { $("err").textContent = "Member ID not recognised. You can find it on the Membership page."; return; }
+    if (!$("reason").value) { $("err").textContent = "Please select a reason."; return; }
+    save({ step:1 }); go("#/cancel/freeze-offer");
+  };
+  if (r === "/cancel/freeze-offer") { $("freeze").onclick = () => { save({ step:0 }); go("#/frozen"); }; $("nofreeze").onclick = () => { save({ step:2 }); go("#/cancel/fee"); }; }
+  if (r === "/cancel/fee") { $("callback").onclick = () => { save({ step:0 }); go("#/callback"); }; $("payfee").onclick = () => { save({ step:3, feeAccepted:true }); go("#/cancel/confirm"); }; }
+  if (r === "/cancel/confirm") $("confirm").onclick = () => { save({ step:4, cancelled:true, confirmation: code(), lastDay: lastDay() }); go("#/cancel/done"); };
+}
+
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

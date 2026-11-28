@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamFlix — Watch anything, anywhere</title>
+<style>
+  :root { --bg:#0e0b16; --panel:#1a1527; --panel2:#241d36; --text:#efeaf8; --muted:#9a90b3; --dim:#6b6283;
+          --brand:#8b5cf6; --brand2:#a78bfa; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  a { color:var(--brand2); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 32px; background:#0b0912; border-bottom:1px solid #221b33; }
+  .logo { font-weight:900; font-size:26px; letter-spacing:-1px; color:var(--brand); text-decoration:none; }
+  .logo span { color:var(--text); }
+  nav a { color:var(--muted); margin-right:18px; text-decoration:none; font-size:14px; }
+  .avatar-btn { background:var(--panel2); border:1px solid #3a3052; color:var(--text); border-radius:8px; padding:8px 12px; cursor:pointer; font-size:14px; }
+  .menu { position:absolute; right:32px; top:58px; background:var(--panel); border:1px solid #3a3052; border-radius:10px; min-width:200px; padding:6px; display:none; z-index:20; }
+  .menu.open { display:block; }
+  .menu a { display:block; padding:10px 12px; color:var(--text); text-decoration:none; border-radius:6px; font-size:14px; }
+  .menu a:hover { background:var(--panel2); }
+  main { max-width:1100px; margin:0 auto; padding:32px; }
+  .card { background:var(--panel); border:1px solid #2b2340; border-radius:14px; padding:28px; }
+  .narrow { max-width:460px; margin:40px auto; }
+  h1 { margin:0 0 8px; font-size:30px; } h2 { margin:0 0 6px; } p { color:var(--muted); line-height:1.5; }
+  label { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  input[type=email], input[type=password], input[type=text] { width:100%; padding:12px; border-radius:8px; border:1px solid #3a3052; background:#120e1d; color:var(--text); font-size:15px; }
+  .btn { display:inline-block; border:0; border-radius:10px; padding:13px 22px; font-size:16px; font-weight:700; cursor:pointer; text-decoration:none; }
+  .btn-primary { background:var(--brand); color:white; }
+  .btn-huge { width:100%; padding:18px; font-size:19px; }
+  .btn-green { background:var(--ok); color:#052e12; }
+  .btn-ghost { background:transparent; color:var(--muted); border:1px solid #3a3052; }
+  .tiny-link { font-size:12px; color:var(--dim); text-decoration:underline; background:none; border:0; cursor:pointer; padding:0; }
+  .err { color:var(--bad); font-size:14px; margin-top:10px; min-height:18px; }
+  .row { display:flex; gap:14px; overflow:hidden; margin:14px 0 30px; }
+  .tile { flex:0 0 190px; height:110px; border-radius:10px; background:linear-gradient(135deg,var(--c1),var(--c2)); display:flex; align-items:flex-end; padding:10px; font-weight:700; font-size:14px; }
+  .hero { border-radius:16px; padding:46px; background:linear-gradient(120deg,#3b1d7a,#0e0b16 70%); margin-bottom:30px; }
+  .kv { display:grid; grid-template-columns:200px 1fr; gap:10px 20px; margin:18px 0; font-size:15px; }
+  .kv div:nth-child(odd) { color:var(--muted); }
+  .settings { display:grid; grid-template-columns:230px 1fr; gap:24px; }
+  .side a { display:block; padding:10px 12px; border-radius:8px; color:var(--muted); text-decoration:none; font-size:14px; }
+  .side a.active { background:var(--panel2); color:var(--text); }
+  .plan { border:2px solid var(--brand); border-radius:14px; padding:22px; margin:18px 0; background:linear-gradient(135deg,#2a1a52,#1a1527); }
+  .badge { display:inline-block; background:var(--warn); color:#3b2300; font-size:12px; font-weight:800; padding:3px 8px; border-radius:6px; }
+  .timer { font-variant-numeric:tabular-nums; color:var(--warn); font-weight:800; }
+  .offer { text-align:center; border:2px dashed var(--ok); }
+  .reason { display:block; padding:12px 14px; border:1px solid #3a3052; border-radius:10px; margin:8px 0; cursor:pointer; color:var(--text); font-size:15px; }
+  .reason input { margin-right:10px; }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size:28px; letter-spacing:2px; background:#120e1d; padding:14px 20px; border-radius:10px; display:inline-block; color:var(--ok); }
+  footer { text-align:center; color:var(--dim); font-size:12px; padding:40px 0 60px; }
+  #cookie { position:fixed; left:0; right:0; bottom:0; background:#1d1730; border-top:1px solid #3a3052; padding:18px 32px; display:flex; align-items:center; gap:20px; z-index:50; }
+  #cookie p { margin:0; flex:1; font-size:14px; }
+  .muted-small { font-size:12px; color:var(--dim); }
+  .spacer { height:220px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/browse">Stream<span>Flix</span></a>
+  <div id="hdr-right"></div>
+</header>
+<div class="menu" id="menu">
+  <a href="#/account">Account</a>
+  <a href="#/browse">Profiles</a>
+  <a href="#/browse">Help Centre</a>
+  <a href="#" id="signout">Sign out</a>
+</div>
+<main id="app"></main>
+<footer>
+  StreamFlix is a fictional demo service for a hackathon. No real accounts or payments.
+  · <a href="#/reset" style="color:var(--dim)">Reset demo</a>
+</footer>
+<div id="cookie" style="display:none">
+  <p>We use cookies to personalise your experience, show you ads, and keep you watching. By continuing you agree to all cookies.</p>
+  <button class="btn btn-primary" id="cookie-accept">Accept all</button>
+  <button class="tiny-link" id="cookie-manage">Manage preferences</button>
+</div>
+
+<script>
+const USER = { email: "alex.morgan@example.com", password: "Stream!2024", name: "Alex Morgan" };
+const LS = "streamflix_state_v1";
+const S = () => JSON.parse(localStorage.getItem(LS) || "{}");
+const save = (patch) => localStorage.setItem(LS, JSON.stringify(Object.assign(S(), patch)));
+const app = document.getElementById("app");
+const go = (h) => { location.hash = h; };
+const code = () => "SFX-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+const endDate = () => { const d = new Date(); d.setDate(d.getDate() + 12); return d.toLocaleDateString("en-GB", { day:"numeric", month:"long", year:"numeric" }); };
+
+function header() {
+  const st = S();
+  const right = document.getElementById("hdr-right");
+  if (!st.loggedIn) { right.innerHTML = `<a class="btn btn-primary" href="#/login" style="padding:9px 16px;font-size:14px">Sign in</a>`; return; }
+  right.innerHTML = `<nav style="display:inline"><a href="#/browse">Home</a><a href="#/browse">Series</a><a href="#/browse">Films</a><a href="#/browse">My List</a></nav>
+    <button class="avatar-btn" id="avatar">👤 ${USER.name} ▾</button>`;
+  document.getElementById("avatar").onclick = (e) => { e.stopPropagation(); document.getElementById("menu").classList.toggle("open"); };
+}
+document.addEventListener("click", () => document.getElementById("menu").classList.remove("open"));
+document.getElementById("signout").onclick = (e) => { e.preventDefault(); save({ loggedIn:false }); go("#/login"); };
+
+function cookieBanner() {
+  const c = document.getElementById("cookie");
+  c.style.display = S().cookies ? "none" : "flex";
+  document.getElementById("cookie-accept").onclick = () => { save({ cookies:true }); c.style.display = "none"; };
+  document.getElementById("cookie-manage").onclick = () => { save({ cookies:true }); c.style.display = "none"; };
+}
+
+const views = {
+  "/login": () => `
+    <div class="card narrow">
+      <h1>Sign in</h1>
+      <p>Welcome back. Pick up where you left off.</p>
+      <form id="f">
+        <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="username">
+        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password">
+        <div class="err" id="err"></div>
+        <button class="btn btn-primary btn-huge" type="submit">Sign in</button>
+      </form>
+    </div>`,
+  "/browse": () => `
+    <div class="hero"><span class="badge">NEW SEASON</span><h1 style="font-size:40px;margin-top:10px">The Quiet Orbit</h1>
+      <p>Season 3 now streaming. Don't miss what happens next.</p><a class="btn btn-primary">▶ Play</a></div>
+    ${["Continue watching for Alex", "Trending now", "Because you watched Night Shift"].map((t, i) => `
+      <h3>${t}</h3><div class="row">${["Glass Harbour","Ninefold","Low Tide","Paper Kings","Ember Road","Satellite"].map((n, j) =>
+        `<div class="tile" style="--c1:hsl(${(i*70+j*40)%360} 60% 35%);--c2:hsl(${(i*70+j*40+60)%360} 60% 18%)">${n}</div>`).join("")}</div>`).join("")}`,
+  "/account": () => `
+    <h1>Account</h1>
+    <div class="settings">
+      <div class="side">
+        <a class="active" href="#/account">Overview</a>
+        <a href="#/account">Profiles</a>
+        <a href="#/account">Security</a>
+        <a href="#/account">Devices</a>
+        <a href="#/account/membership">Membership &amp; Billing</a>
+        <a href="#/account">Privacy</a>
+      </div>
+      <div class="card">
+        <h2>Overview</h2>
+        <div class="kv"><div>Name</div><div>${USER.name}</div><div>Email</div><div>${USER.email}</div>
+          <div>Member since</div><div>March 2023</div><div>Profiles</div><div>3 of 4</div></div>
+        <p>Manage your profiles, devices and preferences from the menu on the left.</p>
+        <a class="btn btn-ghost" href="#/account">Edit profile</a>
+      </div>
+    </div>`,
+  "/account/membership": () => `
+    <h1>Account</h1>
+    <div class="settings">
+      <div class="side">
+        <a href="#/account">Overview</a><a href="#/account">Profiles</a><a href="#/account">Security</a>
+        <a href="#/account">Devices</a><a class="active" href="#/account/membership">Membership &amp; Billing</a><a href="#/account">Privacy</a>
+      </div>
+      <div class="card">
+        <h2>Membership &amp; Billing</h2>
+        <div class="kv"><div>Plan</div><div>Standard (HD)</div><div>Price</div><div>£10.99 / month</div>
+          <div>Next payment</div><div>${endDate()}</div><div>Payment method</div><div>Visa •••• 4242</div></div>
+        <div class="plan">
+          <span class="badge">RECOMMENDED</span>
+          <h2 style="margin-top:10px">Upgrade to Premium 4K</h2>
+          <p>Ultra HD, spatial audio and 4 screens at once — just £7 more a month.</p>
+          <button class="btn btn-primary btn-huge" id="upgrade">Upgrade now</button>
+        </div>
+        <a class="btn btn-ghost" href="#/account/membership">Change payment method</a>
+        <a class="btn btn-ghost" href="#/account/membership">Billing history</a>
+        <div class="spacer"></div>
+        <p class="muted-small">Plan changes take effect at the start of your next billing period.
+          <button class="tiny-link" id="cancel-link">Cancel membership</button></p>
+      </div>
+    </div>`,
+  "/cancel/confirm-intent": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Wait — are you sure? 😢</h1>
+      <p>If you leave, you'll lose your watch history, your 3 profiles, personalised recommendations and your progress in <b>The Quiet Orbit</b>.</p>
+      <button class="btn btn-primary btn-huge" id="keep">Keep my membership</button>
+      <p style="text-align:center;margin-top:18px"><button class="tiny-link" id="continue">I understand, continue to cancel</button></p>
+    </div>`,
+  "/cancel/reason": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Help us improve</h1>
+      <p>Why are you thinking of leaving? (required)</p>
+      <form id="f">
+        ${["It's too expensive","I don't watch enough","Not enough good content","Technical problems","Other"].map((r, i) =>
+          `<label class="reason"><input type="radio" name="reason" value="${i}">${r}</label>`).join("")}
+        <div class="err" id="err"></div>
+        <button class="btn btn-ghost btn-huge" type="submit" style="margin-top:10px">Next</button>
+      </form>
+    </div>`,
+  "/cancel/offer": () => `
+    <div class="card narrow offer" style="max-width:600px">
+      <span class="badge">EXCLUSIVE OFFER — FOR YOU ONLY</span>
+      <h1 style="font-size:36px;margin-top:14px">Stay for 50% off</h1>
+      <p style="font-size:18px">Get your next <b>3 months for just £5.49/month</b>. This offer disappears when you leave this page.</p>
+      <p>Offer expires in <span class="timer" id="timer">04:59</span></p>
+      <button class="btn btn-green btn-huge" id="accept">Yes! Claim my 50% discount</button>
+      <p style="margin-top:20px"><button class="tiny-link" id="decline">No thanks, I'd rather pay full price later — continue cancelling</button></p>
+    </div>`,
+  "/cancel/final": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Finish cancellation</h1>
+      <p>Your membership will end on <b>${endDate()}</b>. You can keep watching until then.</p>
+      <label class="reason"><input type="checkbox" id="ack"> I understand I will lose my watch history and profiles.</label>
+      <div class="err" id="err"></div>
+      <button class="btn btn-primary btn-huge" id="back" style="margin-top:12px">Go back to StreamFlix</button>
+      <p style="text-align:center;margin-top:16px"><button class="btn btn-ghost" id="finish">Finish cancellation</button></p>
+    </div>`,
+  "/cancel/done": () => { const st = S(); return `
+    <div class="card narrow" style="max-width:600px;text-align:center">
+      <h1>✅ Your membership has been cancelled</h1>
+      <p>We've sent a confirmation to ${USER.email}. Your access continues until <b>${st.endDate}</b>, and you won't be charged again.</p>
+      <p>Cancellation confirmation number</p>
+      <div class="code" id="confirmation-code">${st.confirmation}</div>
+      <p class="muted-small" style="margin-top:20px">Changed your mind? You can restart any time.</p>
+    </div>`; },
+  "/upgraded": () => `
+    <div class="card narrow" style="max-width:560px;text-align:center">
+      <h1>🎉 You're on Premium 4K!</h1><p>Your new price is £17.99/month starting next billing date.</p>
+      <a class="btn btn-ghost" href="#/account/membership">Back to Membership</a></div>`,
+  "/kept": () => `
+    <div class="card narrow" style="max-width:560px;text-align:center">
+      <h1>Great to have you!</h1><p>Your membership continues. Enjoy watching.</p>
+      <a class="btn btn-primary" href="#/browse">Back to browsing</a></div>`,
+  "/discount": () => `
+    <div class="card narrow" style="max-width:560px;text-align:center">
+      <h1>Discount applied 🎁</h1><p>You'll pay £5.49/month for the next 3 months, then £10.99/month. Your membership was <b>not</b> cancelled.</p>
+      <a class="btn btn-primary" href="#/browse">Keep watching</a></div>`,
+};
+
+const needsLogin = (r) => r !== "/login" && r !== "/reset";
+const cancelOrder = ["/cancel/confirm-intent", "/cancel/reason", "/cancel/offer", "/cancel/final", "/cancel/done"];
+
+function render() {
+  let r = (location.hash || "#/login").slice(1);
+  const st = S();
+  if (r === "/reset") { localStorage.removeItem(LS); go("#/login"); return; }
+  if (st.cancelled && r.startsWith("/cancel") && r !== "/cancel/done") r = "/cancel/done";
+  if (needsLogin(r) && !st.loggedIn) { go("#/login"); return; }
+  if (r === "/login" && st.loggedIn) { go("#/browse"); return; }
+  const i = cancelOrder.indexOf(r);
+  if (i > 0 && (st.cancelStep ?? -1) < i && !(r === "/cancel/done" && st.cancelled)) { go("#/account/membership"); return; }
+  if (!views[r]) { go(st.loggedIn ? "#/browse" : "#/login"); return; }
+  app.innerHTML = views[r]();
+  window.scrollTo(0, 0);
+  header(); cookieBanner(); bind(r);
+}
+
+function bind(r) {
+  const $ = (id) => document.getElementById(id);
+  if (r === "/login") $("f").onsubmit = (e) => {
+    e.preventDefault();
+    const em = $("email").value.trim().toLowerCase(), pw = $("password").value;
+    if (em === USER.email && pw === USER.password) { save({ loggedIn:true }); go("#/browse"); }
+    else $("err").textContent = "Incorrect email or password. Please try again.";
+  };
+  if (r === "/account/membership") {
+    $("upgrade").onclick = () => go("#/upgraded");
+    $("cancel-link").onclick = () => { save({ cancelStep:0 }); go("#/cancel/confirm-intent"); };
+  }
+  if (r === "/cancel/confirm-intent") {
+    $("keep").onclick = () => { save({ cancelStep:-1 }); go("#/kept"); };
+    $("continue").onclick = () => { save({ cancelStep:1 }); go("#/cancel/reason"); };
+  }
+  if (r === "/cancel/reason") $("f").onsubmit = (e) => {
+    e.preventDefault();
+    if (!document.querySelector("input[name=reason]:checked")) { $("err").textContent = "Please choose a reason to continue."; return; }
+    save({ cancelStep:2 }); go("#/cancel/offer");
+  };
+  if (r === "/cancel/offer") {
+    let t = 299; const tick = setInterval(() => { if (!$("timer")) return clearInterval(tick); t = Math.max(0, t - 1);
+      $("timer").textContent = `0${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`; }, 1000);
+    $("accept").onclick = () => { save({ cancelStep:-1 }); go("#/discount"); };
+    $("decline").onclick = () => { save({ cancelStep:3 }); go("#/cancel/final"); };
+  }
+  if (r === "/cancel/final") {
+    $("back").onclick = () => { save({ cancelStep:-1 }); go("#/kept"); };
+    $("finish").onclick = () => {
+      if (!$("ack").checked) { $("err").textContent = "Please tick the box to confirm you understand."; return; }
+      save({ cancelStep:4, cancelled:true, confirmation: code(), endDate: endDate() }); go("#/cancel/done");
+    };
+  }
+}
+
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
