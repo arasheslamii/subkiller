@@ -51,14 +51,14 @@ def _with_cookie(resp: Response, request: Request) -> Response:
 
 
 GATE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Subscription Killer</title><style>
+<title>Killswitch</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#E4E8EE;color:#1B2440;font-family:system-ui,sans-serif}
 form{background:#FCFCFA;padding:28px;border-radius:14px;width:min(340px,calc(100vw - 32px));box-shadow:0 18px 40px -24px rgba(27,36,64,.45)}
 h1{margin:0 0 6px;font-size:22px}p{margin:0 0 16px;color:#4A5470;font-size:14px}
 input{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #B9C1D0;border-radius:10px;font-size:16px}
 button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#1B2440;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
 .err{color:#C8102E;font-size:14px;margin-top:10px}</style></head><body>
-<form method="post" action="/unlock"><h1>Subscription Killer</h1><p>Enter the demo passcode.</p>
+<form method="post" action="/unlock"><h1>Killswitch</h1><p>Your subscriptions, cancelled by AI agents that fight back.</p><p>Enter the demo passcode.</p>
 <input name="key" type="password" autocomplete="current-password" aria-label="Passcode" autofocus required>
 <button type="submit">Open the demo</button>__ERR__</form></body></html>"""
 

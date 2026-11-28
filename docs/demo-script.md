@@ -1,4 +1,4 @@
-# Subscription Killer: demo script
+# Killswitch: demo script
 
 Live URL: https://web-production-edb89714.up.railway.app. The passcode is in `.env` as `DEMO_PASSCODE`. Open `<url>/?key=<passcode>` once and the browser remembers it for 7 days.
 
@@ -28,7 +28,7 @@ The trick is to start the agents early (around 0:20) and explain FIND and REMIND
 
 **0:00 to 0:10: hook** (nothing clicked yet)
 
-> "Signing up takes one click. Cancelling takes a hidden link, three 'are you sure?' screens, a guilt trip and a fee. Subscription Killer finds every subscription you pay for, reminds you before you're charged, and sends computer-use agents to cancel them for you."
+> "Signing up takes one click. Cancelling takes a hidden link, three 'are you sure?' screens, a guilt trip and a fee. Killswitch finds every subscription you pay for, reminds you before you're charged, and sends computer-use agents to cancel them for you."
 
 **0:10: FIND.** Click **Use the sample statement**.
 

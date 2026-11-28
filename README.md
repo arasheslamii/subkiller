@@ -1,6 +1,8 @@
-# Subscription Killer
+# Killswitch
 
-**Find every subscription you pay for, get reminded before you're charged, and let computer-use agents cancel them for you, through the dark patterns.**
+**Your subscriptions, cancelled by AI agents that fight back.**
+
+Killswitch finds every subscription you pay for, reminds you before you're charged, and sends computer-use agents to cancel them for you, through the dark patterns.
 
 Built solo in one day for the H Company Computer Use Agents Hackathon, London, 28 Nov 2026.
 
