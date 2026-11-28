@@ -62,6 +62,11 @@ button, input, label { font: inherit; }
 .item-act { grid-column: 2; grid-row: 2; justify-self: end; }
 .item-act .btn { padding: 5px 12px; font-size: 13px; }
 .item-act .manual { font-size: 12px; color: var(--ink-3); }
+.item-auto { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.item-auto.set { color: var(--violet); }
+.link { background: none; border: 0; padding: 0; color: var(--violet); font-weight: 600; text-decoration: underline; cursor: pointer; font-size: inherit; }
+.link:disabled { opacity: .5; cursor: default; }
+.badge-sched { font-size: 11px; font-weight: 600; color: var(--violet); border: 1px solid var(--violet); border-radius: 4px; padding: 1px 6px; }
 .tag-manual { font-size: 11px; font-weight: 600; color: var(--ink-3); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 6px; }
 .item.trial .item-name::after { content: "Free trial"; font-size: 11px; font-weight: 600; background: var(--amber-bg); color: #8A5A00; border-radius: 4px; padding: 2px 6px; margin-left: 8px; vertical-align: 2px; }
 .item.running { background: linear-gradient(90deg, rgba(75, 63, 179, .07), transparent); }

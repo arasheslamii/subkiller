@@ -26,17 +26,9 @@ def task_message(key: str) -> str:
             f"and finish with log_cancellation and your final answer.")
 
 
-async def run_cancellation(key: str, h: HClient, toolbox: ToolBox, emit: Emit,
-                           run_id: str | None = None, max_wall_s: int = 600) -> dict:
-    run_id = run_id or uuid.uuid4().hex[:12]
-
-    async def send(step: dict):
-        step = {"run_id": run_id, "service": key, **step}
-        r = emit(step)
-        if asyncio.iscoroutine(r):
-            await r
-
-    body = {
+def session_body(key: str) -> dict:
+    """Create-session body; also the session_request template for H schedules."""
+    return {
         "agent": config.H_AGENT_NAME,
         "messages": task_message(key),
         "overrides": {"agent.environments[kind=web].start_url": catalog.start_url(key)},
@@ -45,12 +37,29 @@ async def run_cancellation(key: str, h: HClient, toolbox: ToolBox, emit: Emit,
         "timezone": "Europe/London",
         "group_id": "subscription-killer",
     }
+
+
+async def run_cancellation(key: str, h: HClient, toolbox: ToolBox, emit: Emit,
+                           run_id: str | None = None, max_wall_s: int = 600,
+                           session_id: str | None = None, origin: str = "manual") -> dict:
+    """Start a cancellation session (or attach to one H already created, e.g. a schedule fire) and serve it."""
+    run_id = run_id or uuid.uuid4().hex[:12]
+
+    async def send(step: dict):
+        step = {"run_id": run_id, "service": key, **step}
+        r = emit(step)
+        if asyncio.iscoroutine(r):
+            await r
+
     t0 = time.time()
-    s = await h.create_session(body, idempotency_key=f"run-{run_id}")
+    if session_id:
+        s = await h.get_session(session_id)
+    else:
+        s = await h.create_session(session_body(key), idempotency_key=f"run-{run_id}")
     sid = s["id"]
     store.execute("INSERT OR REPLACE INTO runs (id, service_key, session_id, status, started, agent_view_url) VALUES (?,?,?,?,?,?)",
                   run_id, key, sid, s["status"]["status"], t0, s.get("agent_view_url"))
-    await send({"kind": "session", "session_id": sid, "agent_view_url": s.get("agent_view_url"), "status": s["status"]["status"]})
+    await send({"kind": "session", "session_id": sid, "agent_view_url": s.get("agent_view_url"), "status": s["status"]["status"], "origin": origin})
 
     idx, status, answer, completed_evt = 0, s["status"]["status"], None, False
     error, outcome = None, None

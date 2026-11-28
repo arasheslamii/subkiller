@@ -5,7 +5,9 @@ import hmac
 import json
 import time
 import uuid
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
@@ -14,7 +16,9 @@ from pydantic import BaseModel
 
 from . import catalog, config, detect, store, voice
 from .h_client import HClient
-from .runner import run_cancellation
+from .runner import run_cancellation, session_body
+
+LONDON = ZoneInfo("Europe/London")
 from .tools import ToolBox
 
 FRONTEND = config.ROOT / "frontend"
@@ -155,17 +159,22 @@ h = HClient()
 
 
 def _on_cancelled(key: str, proof: dict):
-    asyncio.get_event_loop().create_task(publish({"kind": "subscription_cancelled", "service": key, **proof}))
+    loop = asyncio.get_event_loop()
+    loop.create_task(publish({"kind": "subscription_cancelled", "service": key, **proof}))
+    loop.create_task(_drop_schedule(key))  # nothing left to auto-cancel
 
 
 toolbox = ToolBox(ask_user_ui, on_cancelled=_on_cancelled)
 
 
-async def _run(key: str, run_id: str):
+async def _run(key: str, run_id: str, session_id: str | None = None, origin: str = "manual"):
     try:
-        await publish({"kind": "queued", "run_id": run_id, "service": key})
-        async with _sem:
-            await run_cancellation(key, h, toolbox, publish, run_id=run_id)
+        await publish({"kind": "queued", "run_id": run_id, "service": key, "origin": origin})
+        if session_id:  # H already created the session (schedule fire): serve it now, it holds a browser slot already
+            await run_cancellation(key, h, toolbox, publish, run_id=run_id, session_id=session_id, origin=origin)
+        else:
+            async with _sem:
+                await run_cancellation(key, h, toolbox, publish, run_id=run_id)
     except Exception as ex:
         await publish({"kind": "done", "run_id": run_id, "service": key, "status": "failed", "error": str(ex)[:500]})
     finally:
@@ -181,6 +190,109 @@ def _start(key: str) -> str:
     _active[key] = run_id
     asyncio.get_event_loop().create_task(_run(key, run_id))
     return run_id
+
+
+# ---------------- auto-cancel before a trial ends (H Schedules) ----------------
+_attach_lock = asyncio.Lock()
+_attached: set[str] = set()
+
+
+def _fire_time(trial_ends: str | None) -> datetime:
+    """09:00 London the day before the trial ends; if that's already gone, the next 5-minute slot 15+ min out."""
+    now = datetime.now(LONDON)
+    want = None
+    if trial_ends:
+        d = date.fromisoformat(trial_ends) - timedelta(days=1)
+        want = datetime(d.year, d.month, d.day, 9, 0, tzinfo=LONDON)
+    if not want or want < now + timedelta(minutes=10):
+        soon = now + timedelta(minutes=15)
+        want = soon.replace(second=0, microsecond=0) + timedelta(minutes=(5 - soon.minute % 5) % 5)
+    return want
+
+
+def _attach(key: str, session_id: str, origin: str) -> str:
+    _attached.add(session_id)
+    run_id = uuid.uuid4().hex[:12]
+    _active.setdefault(key, run_id)
+    asyncio.get_event_loop().create_task(_run(key, run_id, session_id=session_id, origin=origin))
+    return run_id
+
+
+async def _drop_schedule(key: str):
+    row = store.rows("SELECT schedule_id FROM schedules WHERE service_key=?", key)
+    if not row:
+        return
+    try:
+        await h.delete_schedule(row[0]["schedule_id"])
+    except Exception:
+        pass
+    store.execute("DELETE FROM schedules WHERE service_key=?", key)
+    await publish({"kind": "subscriptions_updated"})
+
+
+def _sub_for(sub_id: str) -> dict:
+    sub = store.rows("SELECT * FROM subscriptions WHERE id=? OR service_key=?", sub_id, sub_id)
+    if not sub or not sub[0]["service_key"]:
+        raise HTTPException(400, "This subscription isn't supported by the agent yet")
+    return sub[0]
+
+
+@app.post("/api/schedule/{sub_id}")
+async def schedule_create(sub_id: str):
+    sub = _sub_for(sub_id)
+    key = sub["service_key"]
+    existing = store.rows("SELECT * FROM schedules WHERE service_key=?", key)
+    if existing:
+        return existing[0]
+    fire = _fire_time(sub["trial_ends"])
+    sched = await h.create_schedule({
+        "name": f"subscription-killer: auto-cancel {catalog.SERVICES[key]['name']}",
+        "description": f"Cancel before the free trial converts (ends {sub['trial_ends'] or 'n/a'})",
+        "timing": {"type": "cron", "expression": f"{fire.minute} {fire.hour} {fire.day} {fire.month} *", "timezone": "Europe/London"},
+        "repeats": 1,
+        "session_request": session_body(key),
+    })
+    store.execute("INSERT OR REPLACE INTO schedules (service_key, schedule_id, fire_at, created) VALUES (?,?,?,?)",
+                  key, sched["id"], fire.isoformat(), time.time())
+    await publish({"kind": "subscriptions_updated"})
+    return {"service_key": key, "schedule_id": sched["id"], "fire_at": fire.isoformat(), "next_run_times": sched.get("next_run_times")}
+
+
+@app.post("/api/schedule/{sub_id}/run")
+async def schedule_run_now(sub_id: str):
+    key = _sub_for(sub_id)["service_key"]
+    row = store.rows("SELECT schedule_id FROM schedules WHERE service_key=?", key)
+    if not row:
+        raise HTTPException(404, "No auto-cancel scheduled for this subscription")
+    async with _attach_lock:
+        fired = await h.trigger_schedule(row[0]["schedule_id"])
+        if fired.get("status") != "created" or not fired.get("session_id"):
+            raise HTTPException(409, f"H didn't start a session: {fired.get('status')} {fired.get('error') or ''}".strip())
+        return {"run_id": _attach(key, fired["session_id"], "schedule"), "session_id": fired["session_id"], "service": key}
+
+
+@app.delete("/api/schedule/{sub_id}")
+async def schedule_delete(sub_id: str):
+    await _drop_schedule(_sub_for(sub_id)["service_key"])
+    return {"ok": True}
+
+
+async def _watch_schedules():
+    """Real cron fires happen inside H; pick up their sessions and serve our custom tools for them."""
+    while True:
+        await asyncio.sleep(30)
+        try:
+            for row in store.rows("SELECT * FROM schedules"):
+                for r in await h.schedule_runs(row["schedule_id"]):
+                    sid = r.get("session_id")
+                    if r.get("status") != "created" or not sid:
+                        continue
+                    async with _attach_lock:
+                        if sid in _attached or store.rows("SELECT 1 FROM runs WHERE session_id=?", sid):
+                            continue
+                        _attach(row["service_key"], sid, "schedule")
+        except Exception as ex:
+            print("schedule watcher:", ex)
 
 
 @app.post("/api/cancel/{sub_id}")
@@ -241,6 +353,8 @@ def _dashboard():
         proof = store.rows("SELECT * FROM cancellations WHERE service_key=?", r["service_key"]) if r["service_key"] else []
         d["proof"] = proof[0] if proof and r["status"] == "cancelled" else None
         d["active_run"] = _active.get(r["service_key"]) if r["service_key"] else None
+        sch = store.rows("SELECT fire_at FROM schedules WHERE service_key=?", r["service_key"]) if r["service_key"] else []
+        d["auto_cancel_at"] = sch[0]["fire_at"] if sch and r["status"] == "active" else None
         subs.append(d)
     subs.sort(key=lambda s: (s["status"] == "cancelled", not s["is_trial"], s["next_charge"]))
     active = [s for s in subs if s["status"] == "active"]
@@ -271,6 +385,8 @@ async def cfg():
 
 @app.post("/api/reset")
 async def reset():
+    for row in store.rows("SELECT service_key FROM schedules"):
+        await _drop_schedule(row["service_key"])
     store.execute("DELETE FROM cancellations")
     store.execute("DELETE FROM subscriptions")
     _history.clear()
@@ -339,3 +455,4 @@ async def index():
 @app.on_event("startup")
 async def _startup():
     store.init()
+    asyncio.get_event_loop().create_task(_watch_schedules())

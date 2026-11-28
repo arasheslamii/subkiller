@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS cancellations (
   service_key TEXT PRIMARY KEY, confirmation_code TEXT, confirmation_text TEXT, fee_paid_gbp REAL,
   session_id TEXT, created REAL
 );
+CREATE TABLE IF NOT EXISTS schedules (
+  service_key TEXT PRIMARY KEY, schedule_id TEXT, fire_at TEXT, created REAL
+);
 CREATE TABLE IF NOT EXISTS approvals (
   session_id TEXT, call_id TEXT, question TEXT, options TEXT, answer TEXT, answered_by TEXT, created REAL,
   PRIMARY KEY (session_id, call_id)

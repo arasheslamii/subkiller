@@ -89,6 +89,14 @@ class HClient:
     async def create_schedule(self, body: dict) -> dict:
         return (await self._req("POST", "/schedules", json=body)).json()
 
+    async def schedule_runs(self, schedule_id: str) -> list:
+        return (await self._req("GET", f"/schedules/{schedule_id}/runs", params={"size": 20})).json().get("items", [])
+
+    async def delete_schedule(self, schedule_id: str):
+        r = await self.http.delete(f"/schedules/{schedule_id}")
+        if r.status_code not in (200, 202, 204, 404):
+            r.raise_for_status()
+
     async def trigger_schedule(self, schedule_id: str) -> dict:
         return (await self._req("POST", f"/schedules/{schedule_id}/trigger")).json()
 

@@ -45,9 +45,19 @@ function renderReceipt() {
     else act = `<span class="tag-manual" title="Cancel this one yourself, the agent doesn't support this site yet">Manual</span>`;
     const stamp = s.status === "cancelled" && s.proof
       ? `<div class="stamp ${freshStamps.has(s.service_key) ? "fresh" : ""}">Cancelled<small>${esc(s.proof.confirmation_code)}</small></div>` : "";
+    let auto = "";
+    if (s.is_trial && s.agent_cancellable && s.status === "active" && !running) {
+      if (s.auto_cancel_at) {
+        const at = new Date(s.auto_cancel_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        auto = `<div class="item-auto set">Agent will cancel it on ${at}, before you're charged.
+          <button class="link" data-sched-run="${s.id}">Run it now</button> <button class="link" data-sched-del="${s.id}">Undo</button></div>`;
+      } else {
+        auto = `<div class="item-auto"><button class="link" data-sched="${s.id}">Auto-cancel before the trial ends</button></div>`;
+      }
+    }
     return `<li class="${cls}">
       <div class="item-name">${esc(s.name)}</div><div class="item-amt">${gbp(s.monthly_gbp)}</div>
-      <div class="item-sub">${dueText(s)}</div><div class="item-act">${act}</div>${stamp}</li>`;
+      <div class="item-sub">${dueText(s)}</div><div class="item-act">${act}</div>${auto}${stamp}</li>`;
   }).join("");
   freshStamps.clear();
   const reachable = dash.subscriptions.filter((s) => s.agent_cancellable && s.status === "active").length;
@@ -188,7 +198,9 @@ function onEvent(e) {
   const r = ensureRun(e.run_id, e.service, e.t);
   const ts = e.t;
   switch (k) {
-    case "queued": setStatus(r, "Waiting for a free browser"); renderReceipt(); break;
+    case "queued":
+      if (e.origin === "schedule" && !$(".badge-sched", r.el)) $(".run-name", r.el).insertAdjacentHTML("afterend", `<span class="badge-sched">Scheduled</span>`);
+      setStatus(r, e.origin === "schedule" ? "Started by H Schedules" : "Waiting for a free browser"); renderReceipt(); break;
     case "session":
       setStatus(r, "Starting");
       if (e.agent_view_url) { const a = $(".agent-view", r.el); a.href = e.agent_view_url; a.hidden = false; }
@@ -237,7 +249,17 @@ function connect() {
 
 // ---------------- actions ----------------
 document.addEventListener("click", async (ev) => {
-  const id = ev.target?.dataset?.cancel;
+  const ds = ev.target?.dataset || {};
+  if (ds.sched || ds.schedRun || ds.schedDel) {
+    ev.target.disabled = true;
+    const id = ds.sched || ds.schedRun || ds.schedDel;
+    const req = ds.sched ? api(`/api/schedule/${id}`, { method: "POST" })
+      : ds.schedRun ? (showDesk(), api(`/api/schedule/${id}/run`, { method: "POST" }))
+      : api(`/api/schedule/${id}`, { method: "DELETE" });
+    await req.catch((x) => alertBox(x.message));
+    return refresh();
+  }
+  const id = ds.cancel;
   if (id) { ev.target.disabled = true; showDesk(); await api(`/api/cancel/${id}`, { method: "POST" }).catch((x) => alertBox(x.message)); }
 });
 // bring the agent desk into view so everyone watches the browsers start
