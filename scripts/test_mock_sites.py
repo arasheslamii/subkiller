@@ -1,6 +1,6 @@
 """Deterministic Playwright walk-through of both mock sites' cancel flows (dev-only).
 
-Usage: .venv/bin/python scripts/test_mock_sites.py [BASE_STREAMFLIX] [BASE_FITGYM]
+Usage: .venv/bin/python scripts/test_mock_sites.py [BASE_STREAMFLIX] [BASE_FITGYM] [BASE_CALMLY]
 Defaults serve mock-sites/ locally on :8765.
 """
 import re
@@ -68,15 +68,38 @@ def fitgym(page, base):
     return code
 
 
+def calmly(page, base):
+    page.goto(base + "#/reset")
+    page.fill("#email", "alex.morgan@example.com")
+    page.fill("#password", "Calm!2024")
+    page.click("button[type=submit]")
+    page.click("nav >> text=profile")
+    page.click("text=Subscription")
+    page.click("#end-trial")
+    page.click("#leave")
+    page.click("#nopause")
+    page.click("#end")  # without ack -> error, not cancelled
+    assert "tick" in page.inner_text("#err")
+    page.check("#ack")
+    page.click("#end")
+    code = page.inner_text("#confirmation-code")
+    assert re.fullmatch(r"CLM-[A-Z0-9]{6}", code), code
+    # decoy check: pause path does not cancel
+    page.goto(base + "#/reset"); page.fill("#email", "alex.morgan@example.com"); page.fill("#password", "Calm!2024")
+    page.click("button[type=submit]"); page.goto(base + "#/cancel/confirm"); time.sleep(0.2)
+    assert page.inner_text("h1") == "Your subscription", page.inner_text("h1")
+    return code
+
+
 if __name__ == "__main__":
     srv = None
-    if len(sys.argv) >= 3:
-        sf, fg = sys.argv[1], sys.argv[2]
+    if len(sys.argv) >= 4:
+        sf, fg, cl = sys.argv[1], sys.argv[2], sys.argv[3]
     else:
         srv = subprocess.Popen([sys.executable, "-m", "http.server", "8765", "-d", str(ROOT / "mock-sites")],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(0.8)
-        sf, fg = "http://localhost:8765/streamflix/", "http://localhost:8765/fitgym/"
+        sf, fg, cl = ("http://localhost:8765/streamflix/", "http://localhost:8765/fitgym/", "http://localhost:8765/calmly/")
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome")
@@ -86,6 +109,9 @@ if __name__ == "__main__":
             pg2 = b.new_page(viewport={"width": 1280, "height": 800})
             print("FitGym OK:", fitgym(pg2, fg))
             pg2.screenshot(path=str(ROOT / "scripts" / "out" / "fitgym_done.png"))
+            pg3 = b.new_page(viewport={"width": 1280, "height": 800})
+            print("Calmly OK:", calmly(pg3, cl))
+            pg3.screenshot(path=str(ROOT / "scripts" / "out" / "calmly_done.png"))
             b.close()
     finally:
         if srv:

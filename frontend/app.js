@@ -42,7 +42,7 @@ function renderReceipt() {
     let act;
     if (s.status === "cancelled") act = "";
     else if (s.agent_cancellable) act = running ? `<span class="manual">Agent working…</span>` : `<button class="btn primary" data-cancel="${s.id}">Cancel</button>`;
-    else act = `<span class="manual">Agent can't reach this yet</span>`;
+    else act = `<span class="tag-manual" title="Cancel this one yourself, the agent doesn't support this site yet">Manual</span>`;
     const stamp = s.status === "cancelled" && s.proof
       ? `<div class="stamp ${freshStamps.has(s.service_key) ? "fresh" : ""}">Cancelled<small>${esc(s.proof.confirmation_code)}</small></div>` : "";
     return `<li class="${cls}">
@@ -52,8 +52,8 @@ function renderReceipt() {
   freshStamps.clear();
   const reachable = dash.subscriptions.filter((s) => s.agent_cancellable && s.status === "active").length;
   $("#btn-cancel-all").disabled = !reachable;
-  $("#btn-cancel-all").textContent = reachable ? `Cancel all ${reachable} the agent can reach` : "Nothing left for the agent to cancel";
-  $("#parallel-hint").textContent = cfg ? `Runs up to ${cfg.max_parallel} cloud browsers in parallel.` : "";
+  $("#btn-cancel-all").textContent = reachable ? reachable > 1 ? `Cancel all ${reachable} at once` : "Cancel the one the agent can reach" : "Nothing left for the agent to cancel";
+  $("#parallel-hint").textContent = cfg ? `Each one gets its own agent and cloud browser, up to ${cfg.max_parallel} at a time.` : "";
 }
 
 function animateTotal(target) {
@@ -105,11 +105,20 @@ function log(r, html, cls = "", ts) {
   if (atBottom) ol.scrollTop = ol.scrollHeight;
 }
 
-function showShot(r, src) {
+// Frames load asynchronously and can finish out of order (slow S3 fetch, SSE replay burst).
+// Only ever paint a frame newer than the one on screen, so the last frame is always the agent's last view.
+function showShot(r, src, tries = 0) {
+  const seq = tries ? src.seq : (r.shotSeq = (r.shotSeq || 0) + 1);
+  const url = typeof src === "string" ? src : src.url;
   const img = $(".screen img", r.el);
   const pre = new Image();
-  pre.onload = () => { img.src = pre.src; img.hidden = false; $(".screen-wait", r.el)?.remove(); };
-  pre.src = "/api/shot?src=" + encodeURIComponent(src);
+  pre.onload = () => {
+    if (seq < (r.shownSeq || 0)) return;
+    r.shownSeq = seq;
+    img.src = pre.src; img.hidden = false; $(".screen-wait", r.el)?.remove();
+  };
+  pre.onerror = () => { if (tries < 2 && seq === r.shotSeq) setTimeout(() => showShot(r, { url, seq }, tries + 1), 800); };
+  pre.src = "/api/shot?src=" + encodeURIComponent(url) + (tries ? `&r=${tries}` : "");
 }
 
 function finish(r, e) {

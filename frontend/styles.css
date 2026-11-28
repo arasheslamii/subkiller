@@ -58,6 +58,7 @@ button, input, label { font: inherit; }
 .item-act { grid-column: 2; grid-row: 2; justify-self: end; }
 .item-act .btn { padding: 5px 12px; font-size: 13px; }
 .item-act .manual { font-size: 12px; color: var(--ink-3); }
+.tag-manual { font-size: 11px; font-weight: 600; color: var(--ink-3); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 6px; }
 .item.trial .item-name::after { content: "Free trial"; font-size: 11px; font-weight: 600; background: var(--amber-bg); color: #8A5A00; border-radius: 4px; padding: 2px 6px; margin-left: 8px; vertical-align: 2px; }
 .item.running { background: linear-gradient(90deg, rgba(75, 63, 179, .07), transparent); }
 .item.cancelled .item-name, .item.cancelled .item-amt { text-decoration: line-through; text-decoration-color: var(--stamp); text-decoration-thickness: 2px; color: var(--ink-3); }

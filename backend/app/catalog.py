@@ -32,6 +32,17 @@ SERVICES = {
         "price_gbp": 34.99,
         "merchant_patterns": ["FITGYM"],
     },
+    "calmly": {
+        "name": "Calmly",
+        "base_url": lambda: config.CALMLY_URL,
+        "start_path": "/#/login",
+        "account_email": "alex.morgan@example.com",
+        "password": "Calm!2024",
+        "plan": "Premium (free trial)",
+        "price_gbp": 9.99,
+        "is_trial": True,
+        "merchant_patterns": ["CALMLY"],
+    },
 }
 
 

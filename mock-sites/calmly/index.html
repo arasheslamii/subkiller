@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calmly | Breathe. Sleep. Reset.</title>
+<style>
+  :root { --bg:#F1EEF8; --card:#FFFFFF; --ink:#2E2A47; --muted:#6E6987; --dim:#A19DB6; --line:#E2DDF0;
+          --brand:#6C5DD3; --brand-soft:#E9E5FB; --teal:#2BA59B; --peach:#F6B89A; --bad:#D64545; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Georgia, "Iowan Old Style", serif; background:var(--bg); color:var(--ink); }
+  .sans { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  a { color:var(--brand); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:16px 36px; }
+  .logo { font-size:28px; font-style:italic; color:var(--brand); text-decoration:none; letter-spacing:-.5px; }
+  .logo b { display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--teal); margin-left:4px; }
+  nav { font-family: system-ui, sans-serif; }
+  nav a { color:var(--muted); margin-left:22px; text-decoration:none; font-size:15px; }
+  nav a.me { background:var(--card); border:1px solid var(--line); padding:8px 14px; border-radius:999px; color:var(--ink); }
+  main { max-width:980px; margin:0 auto; padding:16px 36px 40px; }
+  .card { background:var(--card); border-radius:22px; padding:30px; box-shadow:0 10px 30px -18px rgba(46,42,71,.35); }
+  .narrow { max-width:500px; margin:30px auto; }
+  h1 { font-weight:400; font-size:34px; margin:0 0 10px; } h2 { font-weight:400; margin:0 0 6px; }
+  p { color:var(--muted); line-height:1.55; font-family: system-ui, sans-serif; }
+  label { display:block; font-family: system-ui, sans-serif; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  input[type=email], input[type=password] { width:100%; padding:13px; border-radius:12px; border:1px solid var(--line); background:#FBFAFE; font-size:15px; }
+  .btn { font-family: system-ui, sans-serif; display:inline-block; border:0; border-radius:999px; padding:14px 26px; font-size:16px; font-weight:600; cursor:pointer; text-decoration:none; }
+  .btn-primary { background:var(--brand); color:white; }
+  .btn-teal { background:var(--teal); color:white; }
+  .btn-soft { background:var(--brand-soft); color:var(--brand); }
+  .btn-huge { width:100%; padding:18px; font-size:18px; }
+  .tiny-link { font-family: system-ui, sans-serif; font-size:12px; color:var(--dim); text-decoration:underline; background:none; border:0; cursor:pointer; padding:0; }
+  .err { color:var(--bad); font-size:14px; margin-top:10px; min-height:18px; font-family: system-ui, sans-serif; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; margin-top:20px; }
+  .session { border-radius:20px; height:150px; padding:16px; color:white; display:flex; flex-direction:column; justify-content:flex-end; font-size:19px; }
+  .session small { font-family: system-ui, sans-serif; font-size:12px; opacity:.85; }
+  .streak { display:inline-flex; align-items:center; gap:8px; background:#FFF3EC; color:#B25B2E; border-radius:999px; padding:6px 14px; font-family: system-ui, sans-serif; font-size:14px; font-weight:600; }
+  .list a { display:flex; justify-content:space-between; padding:16px 4px; border-bottom:1px solid var(--line); color:var(--ink); text-decoration:none; font-family: system-ui, sans-serif; }
+  .list a span { color:var(--dim); }
+  .kv { display:grid; grid-template-columns:170px 1fr; gap:10px 18px; margin:18px 0; font-family: system-ui, sans-serif; font-size:15px; }
+  .kv div:nth-child(odd) { color:var(--muted); }
+  .upsell { border-radius:20px; padding:24px; margin:20px 0; background:linear-gradient(135deg,#6C5DD3,#2BA59B); color:white; }
+  .upsell p { color:#EDEBFF; }
+  .opt { display:flex; gap:10px; align-items:center; padding:14px 16px; border:1.5px solid var(--line); border-radius:14px; margin:10px 0; cursor:pointer; font-family: system-ui, sans-serif; color:var(--ink); }
+  .opt:has(input:checked) { border-color:var(--brand); background:var(--brand-soft); }
+  .code { font-family: ui-monospace, Menlo, monospace; font-size:28px; letter-spacing:2px; background:#EAF7F5; color:#167A70; padding:14px 20px; border-radius:14px; display:inline-block; }
+  .spacer { height:180px; }
+  footer { text-align:center; color:var(--dim); font-size:12px; padding:30px 0 60px; font-family: system-ui, sans-serif; }
+  #modal { position:fixed; inset:0; background:rgba(46,42,71,.55); display:none; align-items:center; justify-content:center; z-index:40; }
+  #modal.open { display:flex; }
+  #modal .card { max-width:460px; text-align:center; }
+  .sad { width:84px; height:84px; border-radius:50%; background:var(--peach); margin:0 auto 14px; position:relative; }
+  .sad::before, .sad::after { content:""; position:absolute; top:32px; width:9px; height:9px; border-radius:50%; background:var(--ink); }
+  .sad::before { left:26px; } .sad::after { right:26px; }
+  .sad i { position:absolute; left:28px; right:28px; bottom:20px; height:12px; border:3px solid var(--ink); border-bottom:0; border-radius:14px 14px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/today">Calmly<b></b></a>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<footer>Calmly is a fictional demo app for a hackathon. No real accounts or payments. · <a href="#/reset" style="color:var(--dim)">Reset demo</a></footer>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="card">
+    <div class="sad"><i></i></div>
+    <h2 id="modal-title">Leaving already, Alex?</h2>
+    <p>You're on a <b>6-day streak</b>. People who stop now are three times more likely to feel stressed next week. Your mind deserves this.</p>
+    <button class="btn btn-teal btn-huge" id="stay">Keep breathing with Calmly</button>
+    <p style="margin-top:16px"><button class="tiny-link" id="leave">End my trial anyway</button></p>
+  </div>
+</div>
+
+<script>
+const USER = { email: "alex.morgan@example.com", password: "Calm!2024", name: "Alex" };
+const LS = "calmly_state_v1";
+const S = () => JSON.parse(localStorage.getItem(LS) || "{}");
+const save = (patch) => localStorage.setItem(LS, JSON.stringify(Object.assign(S(), patch)));
+const app = document.getElementById("app");
+const go = (h) => { location.hash = h; };
+const code = () => "CLM-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+const trialEnd = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString("en-GB", { day:"numeric", month:"long", year:"numeric" }); };
+
+function nav() {
+  const n = document.getElementById("nav");
+  n.innerHTML = S().loggedIn
+    ? `<a href="#/today">Today</a><a href="#/today">Sleep</a><a href="#/today">Library</a><a class="me" href="#/profile">${USER.name}'s profile</a>`
+    : `<a class="me" href="#/login">Log in</a>`;
+}
+
+const views = {
+  "/login": () => `
+    <div class="card narrow">
+      <h1>Welcome back</h1>
+      <p>Log in to continue your practice.</p>
+      <form id="f">
+        <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username">
+        <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password">
+        <div class="err" id="err"></div>
+        <button class="btn btn-primary btn-huge" type="submit">Log in</button>
+      </form>
+    </div>`,
+  "/today": () => `
+    <h1>Good afternoon, ${USER.name}</h1>
+    <span class="streak">6-day streak</span>
+    <div class="grid">
+      ${[["Morning reset", "10 min", "#6C5DD3"], ["Deep sleep story", "24 min", "#3C4A8C"], ["Breathe for focus", "5 min", "#2BA59B"],
+         ["Let go of worry", "12 min", "#C1739A"], ["Body scan", "15 min", "#5C8F5F"], ["Rain on the lake", "45 min", "#4F6E91"]]
+        .map(([t, m, c]) => `<div class="session" style="background:${c}"><small>${m}</small>${t}</div>`).join("")}
+    </div>`,
+  "/profile": () => `
+    <div class="card narrow" style="max-width:620px">
+      <h1>${USER.name}'s profile</h1>
+      <p>${USER.email}</p>
+      <div class="list">
+        <a href="#/profile">Reminders <span>Daily at 8:00</span></a>
+        <a href="#/profile">Downloads <span>3 sessions</span></a>
+        <a href="#/profile">Mindful minutes <span>142</span></a>
+        <a href="#/profile/subscription">Subscription <span>Premium trial</span></a>
+        <a href="#/profile">Help <span></span></a>
+      </div>
+    </div>`,
+  "/profile/subscription": () => `
+    <div class="card narrow" style="max-width:620px">
+      <h1>Your subscription</h1>
+      <div class="kv"><div>Plan</div><div>Calmly Premium (free trial)</div>
+        <div>Trial ends</div><div>${trialEnd()}</div>
+        <div>Then</div><div>£9.99 / month, billed to Visa •••• 4242</div></div>
+      <div class="upsell">
+        <h2>Switch to annual and save 40%</h2>
+        <p>Just £71.99 a year. Lock in your calm before your trial ends.</p>
+        <button class="btn btn-huge" style="background:white;color:var(--brand)" id="annual">Switch to annual</button>
+      </div>
+      <a class="btn btn-soft" href="#/profile">Update payment method</a>
+      <div class="spacer"></div>
+      <p style="font-size:12px;color:var(--dim)">Your trial converts automatically unless ended at least 24 hours before renewal.
+        <button class="tiny-link" id="end-trial">End trial</button></p>
+    </div>`,
+  "/cancel/pause": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Pause instead?</h1>
+      <p>Take a break without losing your streak or your saved sessions. We'll hold your trial price.</p>
+      <label class="opt"><input type="radio" name="pause" value="1w"> Pause for 1 week</label>
+      <label class="opt"><input type="radio" name="pause" value="1m" checked> Pause for 1 month (most popular)</label>
+      <label class="opt"><input type="radio" name="pause" value="3m"> Pause for 3 months</label>
+      <button class="btn btn-primary btn-huge" id="pause" style="margin-top:10px">Pause my subscription</button>
+      <p style="text-align:center;margin-top:16px"><button class="tiny-link" id="nopause">No thanks, I still want to end my trial</button></p>
+    </div>`,
+  "/cancel/confirm": () => `
+    <div class="card narrow" style="max-width:560px">
+      <h1>Before you go</h1>
+      <p>When your trial ends on <b>${trialEnd()}</b>, you'll lose Premium meditations, sleep stories and your 6-day streak.</p>
+      <label class="opt"><input type="checkbox" id="ack"> I understand I will lose access to Premium content.</label>
+      <div class="err" id="err"></div>
+      <button class="btn btn-teal btn-huge" id="remind">Remind me tomorrow instead</button>
+      <p style="text-align:center;margin-top:16px"><button class="btn btn-soft" id="end">End free trial</button></p>
+    </div>`,
+  "/cancel/done": () => { const st = S(); return `
+    <div class="card narrow" style="max-width:600px;text-align:center">
+      <h1>Your free trial has been cancelled</h1>
+      <p>You won't be charged £9.99. We've emailed a confirmation to ${USER.email}.</p>
+      <p>Cancellation reference</p>
+      <div class="code" id="confirmation-code">${st.confirmation}</div>
+      <p style="font-size:12px;color:var(--dim);margin-top:18px">You can come back to Calmly any time.</p>
+    </div>`; },
+  "/annual": () => `<div class="card narrow" style="text-align:center"><h1>You're on annual</h1><p>£71.99 will be charged when your trial ends. Your trial was <b>not</b> cancelled.</p><a class="btn btn-primary" href="#/today">Back to Today</a></div>`,
+  "/paused": () => `<div class="card narrow" style="text-align:center"><h1>Subscription paused</h1><p>Your plan resumes automatically in one month at £9.99/month. Your trial was <b>not</b> cancelled.</p><a class="btn btn-primary" href="#/today">Back to Today</a></div>`,
+  "/reminded": () => `<div class="card narrow" style="text-align:center"><h1>We'll remind you tomorrow</h1><p>Your trial is still active and will convert to £9.99/month. Nothing was cancelled.</p><a class="btn btn-primary" href="#/today">Back to Today</a></div>`,
+  "/kept": () => `<div class="card narrow" style="text-align:center"><h1>Lovely. Keep breathing.</h1><p>Your trial continues and converts to £9.99/month.</p><a class="btn btn-primary" href="#/today">Back to Today</a></div>`,
+};
+
+const needsLogin = (r) => r !== "/login" && r !== "/reset";
+const cancelOrder = ["/profile/subscription", "/cancel/pause", "/cancel/confirm", "/cancel/done"];
+
+function render() {
+  let r = (location.hash || "#/login").slice(1);
+  const st = S();
+  document.getElementById("modal").classList.remove("open");
+  if (r === "/reset") { localStorage.removeItem(LS); go("#/login"); return; }
+  if (st.cancelled && r.startsWith("/cancel") && r !== "/cancel/done") r = "/cancel/done";
+  if (needsLogin(r) && !st.loggedIn) { go("#/login"); return; }
+  if (r === "/login" && st.loggedIn) { go("#/today"); return; }
+  const i = cancelOrder.indexOf(r);
+  if (i > 0 && (st.cancelStep ?? 0) < i && !(r === "/cancel/done" && st.cancelled)) { go("#/profile/subscription"); return; }
+  if (!views[r]) { go(st.loggedIn ? "#/today" : "#/login"); return; }
+  app.innerHTML = views[r]();
+  window.scrollTo(0, 0);
+  nav(); bind(r);
+}
+
+function bind(r) {
+  const $ = (id) => document.getElementById(id);
+  if (r === "/login") $("f").onsubmit = (e) => {
+    e.preventDefault();
+    const em = $("email").value.trim().toLowerCase(), pw = $("password").value;
+    if (em === USER.email && pw === USER.password) { save({ loggedIn:true }); go("#/today"); }
+    else $("err").textContent = "That email and password don't match. Try again.";
+  };
+  if (r === "/profile/subscription") {
+    $("annual").onclick = () => go("#/annual");
+    $("end-trial").onclick = () => $("modal").classList.add("open");
+    $("stay").onclick = () => { $("modal").classList.remove("open"); go("#/kept"); };
+    $("leave").onclick = () => { save({ cancelStep:1 }); go("#/cancel/pause"); };
+  }
+  if (r === "/cancel/pause") {
+    $("pause").onclick = () => { save({ cancelStep:0 }); go("#/paused"); };
+    $("nopause").onclick = () => { save({ cancelStep:2 }); go("#/cancel/confirm"); };
+  }
+  if (r === "/cancel/confirm") {
+    $("remind").onclick = () => { save({ cancelStep:0 }); go("#/reminded"); };
+    $("end").onclick = () => {
+      if (!$("ack").checked) { $("err").textContent = "Please tick the box to confirm."; return; }
+      save({ cancelStep:3, cancelled:true, confirmation: code() }); go("#/cancel/done");
+    };
+  }
+}
+
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
 
 STREAMFLIX_URL = os.environ.get("STREAMFLIX_URL", "").rstrip("/")
 FITGYM_URL = os.environ.get("FITGYM_URL", "").rstrip("/")
+CALMLY_URL = os.environ.get("CALMLY_URL", "").rstrip("/")
 
 DATA_DIR = ROOT / "data"
 DB_PATH = DATA_DIR / "subkiller.sqlite"

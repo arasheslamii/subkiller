@@ -15,6 +15,11 @@ Emit = Callable[[dict], Awaitable[None] | None]
 
 def task_message(key: str) -> str:
     s = catalog.SERVICES[key]
+    if s.get("is_trial"):
+        return (f"End my {s['name']} free trial ({s['plan']}) before it converts to £{s['price_gbp']}/month. "
+                f"The website is open at the login page. I authorise the cancellation. "
+                f"Follow my cancellation policy from get_subscription_context, decline every retention offer "
+                f"(including pausing or reminders), and finish with log_cancellation and your final answer.")
     return (f"Cancel my {s['name']} subscription ({s['plan']}, £{s['price_gbp']}/month). "
             f"The website is open at the login page. I authorise the cancellation. "
             f"Follow my cancellation policy from get_subscription_context, decline every retention offer, "
