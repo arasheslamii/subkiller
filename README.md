@@ -23,6 +23,36 @@ Hackathon demo. Opens directly, no passcode prompt. Please press **Reset** befor
 
 **How to use it:** press **Use the sample statement**, then either click **Speak** and say *"Cancel everything"* (or *"Cancel my gym"*), or just click **Cancel all 3 at once**. Three AI agents log in, find the hidden cancel pages and turn down every offer for you. The only thing you do is approve the £15 FitGym fee when it asks.
 
+## Try with your own fake statement
+
+On the live demo, press **Reset**, then **Upload statement CSV** (or drag a file onto the page). Killswitch finds the subscriptions in it, and any it can cancel get a **Cancel** button.
+
+**CSV format:** three columns, `Date,Description,Amount`, one transaction per row.
+
+```csv
+Date,Description,Amount
+2026-11-01,FITGYM MEMBERSHIP,-34.99
+2026-11-05,STREAMFLIX.COM,-10.99
+2026-11-24,CALMLY TRIAL,0.00
+2026-11-27,SALARY ACME LTD,3420.00
+```
+
+- **Amount:** negative means money spent, positive means money in (salary and pensions are never counted as subscriptions).
+- **Date:** `YYYY-MM-DD` or `DD/MM/YYYY`.
+- **Detection:** a merchant needs at least 2 charges of a similar amount at a regular interval (weekly, monthly, quarterly or yearly).
+- **Free trials:** a £0.00 row whose description contains `TRIAL` (add `7D` for a 7-day trial; the default is 14 days).
+- **Agent-cancellable:** StreamFlix, FitGym and Calmly charges are matched to our demo sites.
+
+**Five ready-made statements** (three months each, all fictional). Download one and upload it:
+
+| Statement | Who | Detected |
+|---|---|---|
+| [statement_family_patel.csv](data/samples/statement_family_patel.csv) | NHS-salary family: Netflix, Disney+, Sky, NOW TV, YouTube Family, a weekly Gousto box, FitGym and a Calmly trial ending this week | 10 subscriptions, £359.88/mo; agent cancels FitGym + Calmly |
+| [statement_freelancer_sofia.csv](data/samples/statement_freelancer_sofia.csv) | Freelance designer paying for her tool stack: Canva, Figma, Notion, Adobe, Dropbox, LinkedIn Premium, plus StreamFlix and a Calmly trial | 9 subscriptions, £123.91/mo; agent cancels StreamFlix + Calmly |
+| [statement_retired_george.csv](data/samples/statement_retired_george.csv) | Retiree on the state pension: National Trust, the Telegraph, Saga Magazine, BritBox, weekly milk delivery, FitGym, StreamFlix | 8 subscriptions, £113.92/mo; agent cancels FitGym + StreamFlix |
+| [statement_student_maya.csv](data/samples/statement_student_maya.csv) | Student on a maintenance loan: student Spotify and Prime, Chegg, 99p iCloud, StreamFlix and a Calmly trial | 6 subscriptions, £48.40/mo; agent cancels StreamFlix + Calmly |
+| [statement_young_pro_james.csv](data/samples/statement_young_pro_james.csv) | Young professional: weekly HelloFresh, FitGym, ChatGPT Plus, Strava, Audible, Xbox Game Pass, Netflix, StreamFlix | 9 subscriptions, £244.89/mo; agent cancels FitGym + StreamFlix |
+
 ## How we use our sponsors' tech
 
 ### H Company Agents API: the agents that do the cancelling
