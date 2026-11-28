@@ -2,7 +2,7 @@
 
 Live URL: https://web-production-edb89714.up.railway.app. The passcode is in `.env` as `DEMO_PASSCODE`. Open `<url>/?key=<passcode>` once and the browser remembers it for 7 days.
 
-Measured timings from the test runs today (8 parallel "Cancel all 3" runs, cloud and local):
+Measured timings from the test runs today (9 parallel "Cancel all 3" runs, cloud and local):
 
 | Moment after you start the agents | Typical time |
 |---|---|
@@ -19,7 +19,7 @@ Measured timings from the test runs today (8 parallel "Cancel all 3" runs, cloud
 3. Click **Speak** once and allow the microphone, then click it again to stop. This sets the permission now, not on stage.
 4. Turn the laptop volume up. The agent speaks the fee question and the results through ElevenLabs.
 5. Make sure the local backend is **not** running cancellations. Cloud and local share the 3-browser H limit, so only one of them should run agents during the demo.
-6. Open the backup video `scripts/out/demo-1222.mp4` in a second window and leave it paused.
+6. Open the backup video `scripts/out/demo-final.mp4` in a second window and leave it paused.
 7. Optional: in a terminal, run `cd backend && ../.venv/bin/uvicorn app.main:app --port 8000` so localhost is ready as a backup.
 
 ## The 2-minute pitch
@@ -72,7 +72,7 @@ Click the option that approves paying. The agent writes the options itself; so f
 | You missed the fee question (amber result "Not cancelled") | "It didn't get an answer, so it refused to pay. That's the safe default." Press **Cancel** on FitGym to rerun it if there's time. |
 | Live URL won't load, or shows errors | Switch to localhost: `cd backend && ../.venv/bin/uvicorn app.main:app --port 8000`, then open `http://localhost:8000/?key=<passcode>`. Same app, same agents. |
 | A mock site is down | The sites are on Vercel. Run `.venv/bin/python scripts/deploy_sites.py` then `.venv/bin/python scripts/setup_h.py` (about 1 minute). |
-| No internet at all | Play `scripts/out/demo-1222.mp4` and narrate the same lines over it. |
+| No internet at all | Play `scripts/out/demo-final.mp4` and narrate the same lines over it. |
 | Page shows an old run | Press **Reset**. It clears runs, stamps and schedules. |
 
 ## Likely judge questions

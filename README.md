@@ -64,7 +64,7 @@ H Agents API (agp.eu.hcompany.ai)
 
 ## Results (measured on 28 Nov)
 
-- **"Cancel all 3" in parallel:** 8 out of 8 runs succeeded, 24 cancellations in total, including 3 runs from the public cloud URL (two of them started by voice). Typical time is 100 to 117 s for all three: Calmly in about 70 s, StreamFlix in about 85 s, FitGym in about 105 s including the fee approval.
+- **"Cancel all 3" in parallel:** 9 out of 9 runs succeeded, 27 cancellations in total, including 4 runs from the public cloud URL (two of them started by voice). Typical time is 100 to 117 s for all three: Calmly in about 70 s, StreamFlix in about 85 s, FitGym in about 105 s including the fee approval.
 - **Fee refusal and timeout:** with no answer to the fee question, the agent correctly declined to pay and reported "not cancelled".
 - **Schedules:** "Run it now" and a real cron fire both started cloud sessions that our backend served through to a confirmed cancellation.
 - **Voice:** ElevenLabs Scribe transcribed "Cancel my gym, please." and "Cancel everything." exactly. The spoken fee question and results are queued, so parallel agents don't talk over each other.
