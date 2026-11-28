@@ -2,83 +2,112 @@
 
 Live URL: https://web-production-edb89714.up.railway.app. The passcode is in `.env` as `DEMO_PASSCODE`. Open `<url>/?key=<passcode>` once and the browser remembers it for 7 days.
 
-Measured timings from the test runs today (9 parallel "Cancel all 3" runs, cloud and local):
+Videos:
+- `scripts/out/killswitch-demo.mp4`: the submission video, 1:54, 1080p, with ElevenLabs voiceover.
+- `scripts/out/demo-final.mp4`: the silent backup of the same run.
+
+Timings measured across 12 parallel "Cancel all 3" runs today, all successful:
 
 | Moment after you start the agents | Typical time |
 |---|---|
 | Cloud browsers booted, agents logging in via H Vault | 25 to 40 s |
 | Calmly cancelled | 63 to 75 s |
-| FitGym asks about the £15 fee | 80 to 95 s |
+| FitGym fee pop-up appears | 80 to 100 s |
 | StreamFlix cancelled | 80 to 100 s |
-| FitGym cancelled, all three done | 100 to 117 s |
+| FitGym cancelled, all three done | 100 to 122 s |
 
 ## 10 minutes before you go on
 
-1. Open the live URL with `?key=…` in Chrome, full screen. At 1440 px the new desk shows two cards per row, so Calmly sits below the fold. Try zooming out (80–90%) during rehearsal to get all three on screen, or scroll down to it when it lands its stamp.
-2. Press **Reset**. The receipt should say "Drop in a bank statement".
-3. Click **Speak** once and allow the microphone, then click it again to stop. This sets the permission now, not on stage.
-4. Turn the laptop volume up. The agent speaks the fee question and the results through ElevenLabs.
-5. Make sure the local backend is **not** running cancellations. Cloud and local share the 3-browser H limit, so only one of them should run agents during the demo.
-6. Open the backup video `scripts/out/demo-final.mp4` in a second window and leave it paused.
-7. Optional: in a terminal, run `cd backend && ../.venv/bin/uvicorn app.main:app --port 8000` so localhost is ready as a backup.
+1. Open the live URL with `?key=…` in Chrome, full screen. At 1200 to 1500 px wide the three agent cards sit in one row.
+2. Keep **only this one tab** open on the cloud URL. Every tab shares the same data, so a Reset anywhere clears the receipt for everyone.
+3. Press **Reset**. The receipt should say "Drop in a bank statement".
+4. Click **Speak** once and allow the microphone, then click again. This sets the permission now, not on stage.
+5. Volume up: ElevenLabs speaks the fee question and the results.
+6. Make sure nothing else is using H browser slots: localhost must not be running cancellations. Ask Claude to clean up leftover sessions, which leaves 3 of 3 slots free.
+7. Have `scripts/out/killswitch-demo.mp4` open and paused in a second window.
 
-## The 2-minute pitch
+## The 2-minute flow
 
-The trick is to start the agents early (around 0:20) and explain FIND and REMIND while the cloud browsers boot.
+Start the agents early (around 0:20) and explain FIND and REMIND while the cloud browsers boot.
 
-**0:00 to 0:10: hook** (nothing clicked yet)
+| Time | You do | You say |
+|---|---|---|
+| 0:00 | Nothing yet | "Companies make cancelling hard on purpose: hidden links, guilt trips, 'are you sure?', fees. Killswitch fights back. It finds your subscriptions, reminds you before you're charged, and sends AI agents to cancel them." |
+| 0:10 | Click **Use the sample statement** | "Three months of bank transactions. Nine subscriptions, £266.86 a month, and a free trial that converts tomorrow." |
+| 0:20 | Click **Speak** and say **"Cancel everything."** (noisy room: press **Cancel all 3 at once**) | (The agent replies "Cancelling everything the agent can reach.") |
+| 0:25 | Point at the receipt | "While the browsers boot: this is the reminder. Next charge dates, the trial alert, and 'Auto-cancel before the trial ends', which is an H Schedule that cancels the day before renewal even with this laptop closed. The ones marked Manual are sites the agent doesn't support yet." |
+| 0:55 | Point at the cards | Pick from the lines below, matching what's on screen. |
+| ~1:45 | Fee pop-up appears and is spoken | "The one thing an agent shouldn't decide alone is money. FitGym wants £15, so the agent stopped and asked me. If I don't answer, it won't pay." Click the green **"Yes, accept the £15…"** button. |
+| ~2:00 | Stamps and confetti; total drops to £210.89, "Saved £55.97/mo" | "Three dark-pattern sites, cancelled in parallel in about two minutes. Every offer declined, every confirmation code saved. All on H's Agents API: our own agent, custom tools, the vault, parallel cloud browsers and Schedules." |
 
-> "Signing up takes one click. Cancelling takes a hidden link, three 'are you sure?' screens, a guilt trip and a fee. Killswitch finds every subscription you pay for, reminds you before you're charged, and sends computer-use agents to cancel them for you."
+Narration lines for 0:55 to 1:45:
 
-**0:10: FIND.** Click **Use the sample statement**.
-
-> "This is three months of a real-looking bank statement: 228 transactions. We found nine recurring charges, £266.86 a month, and a free trial that converts tomorrow."
-
-**0:20: CANCEL.** Click **Speak** and say clearly: **"Cancel everything."**
-
-The bubble shows the transcript, and the agent says "Cancelling everything the agent can reach." Three cards appear on the right.
-
-If the room is noisy, press **Cancel all 3 at once** instead and don't mention voice.
-
-**0:25 to 0:55: REMIND, while the browsers boot.** Point at the receipt.
-
-> "While those start: the receipt is the reminder. Next charge dates, the trial alert, and for trials you can tell the agent to cancel automatically the day before it renews. That's an H Schedule, so it runs in the cloud even when this laptop is closed. The six greyed-out ones are marked Manual: we only put a Cancel button where an agent can actually do it."
-
-**0:55 to 1:40: narrate the agents.** Pick whichever lines match what's on screen.
-
-- Green "Fill from H Vault (value hidden)" line: "They log in from H's vault. The password never touches our app or the model."
-- Calmly shows the sad-face pop-up: "Calmly guilt-trips you about your streak and offers to pause instead. The agent picks the tiny 'end my trial anyway'."
-- StreamFlix offer page: "StreamFlix hides the cancel link under a giant Upgrade button, then throws a 50%-off offer with a countdown. Declined."
-- FitGym: "FitGym doesn't put cancel on the membership page at all. It's in a FAQ answer in the footer. The agent found it."
-- Calmly gets its red stamp first (around 1:05 to 1:15 in the pitch): "First one down. The stamp shows the confirmation code the site gave us, saved as proof."
-
-**About 1:45: the money question.** You'll hear it spoken, and a pop-up covers the screen with a countdown ring: *"FitGym agent needs your decision. FitGym requires a £15.00 early termination fee…"*
-
-> "Here's the one thing an agent shouldn't decide alone: money. Our policy says no fees without asking me, so it stopped and asked."
-
-Click the green **"Yes, accept the £15.00 fee…"** button. The agent writes the wording itself; approve options are green and refuse options red. You have 90 seconds (the ring counts down). If nobody answers, the agent does **not** pay and stops. That's the safe default, so say so if it happens.
-
-**About 2:00: payoff.** Each card's step chips tick through to Confirmed and a big CANCELLED stamp slams onto its browser. When the last one lands, confetti, and the total counts down from £266.86 to £210.89 with "Saved £55.97/mo".
-
-> "Three dark-pattern sites, cancelled in parallel in about two minutes, every retention offer declined, proof saved, and you're £55.97 a month better off. All of it runs on the H Agents API: our own agent with custom tools, the vault for logins, three cloud browsers at once, and Schedules for the trial."
+- Green "Fill from H Vault (value hidden)": "They log in from H's vault. The password never reaches our app or the model."
+- Calmly sad-face pop-up: "Calmly guilt-trips you about your streak and pre-selects 'pause instead'. The agent picks the tiny 'end my trial anyway'."
+- StreamFlix offer page: "StreamFlix hides cancel under a giant Upgrade button, then a 50%-off countdown. Declined."
+- FitGym help page: "FitGym doesn't put cancel on the membership page at all. It's in a FAQ in the footer, and the agent found it."
+- Progress chips ticking over: "Each card shows where the agent is: logging in, finding cancel, declining offers, confirmed."
+- First stamp (Calmly, around 1:10): "First one down. That code is the site's own confirmation, saved as proof."
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| Voice bubble says "Didn't catch that", or nothing happens | Press **Cancel all 3 at once**. Don't retry voice on stage. |
-| A card sits on "Waiting for a free browser" | Something else holds an H browser slot, probably localhost or a stray run. Carry on narrating the other two cards. If none have started after 30 s, switch to the backup video. |
-| One card ends red ("The agent couldn't finish") or amber ("Not cancelled") | "Real websites fight back. Here's the trace." Click **Agent View** on that card, or press **Cancel** on that row again. The other two still land. |
-| You missed the fee question (pop-up timed out, amber result "Not cancelled") | "It didn't get an answer, so it refused to pay. That's the safe default." Press **Cancel** on FitGym to rerun it if there's time. |
-| Live URL won't load, or shows errors | Switch to localhost: `cd backend && ../.venv/bin/uvicorn app.main:app --port 8000`, then open `http://localhost:8000/?key=<passcode>`. Same app, same agents. |
-| A mock site is down | The sites are on Vercel. Run `.venv/bin/python scripts/deploy_sites.py` then `.venv/bin/python scripts/setup_h.py` (about 1 minute). |
-| No internet at all | Play `scripts/out/demo-final.mp4` and narrate the same lines over it. |
-| Page shows an old run | Press **Reset**. It clears runs, stamps and schedules. |
+| Voice doesn't catch it | Press **Cancel all 3 at once**. Don't retry voice on stage. |
+| A card stays on "Waiting for a free browser" | Another session holds an H slot. Narrate the other cards; after 30 s with none started, play the video. |
+| A card ends red ("couldn't finish") or amber ("Not cancelled") | "Real websites fight back. Here's the trace." Click **Agent View**, or press **Cancel** on that row again. The others still land. |
+| Fee pop-up timed out | "No answer means it won't pay. That's the safe default." Press **Cancel** on FitGym to rerun it if there's time. |
+| Live URL down | Run `cd backend && ../.venv/bin/uvicorn app.main:app --port 8000`, then open `http://localhost:8000/?key=<passcode>`. |
+| A mock site is down | Run `.venv/bin/python scripts/deploy_sites.py` then `.venv/bin/python scripts/setup_h.py` (about 1 minute). |
+| No internet | Play `scripts/out/killswitch-demo.mp4`. |
+| Old run still showing | Press **Reset**. |
 
-## Likely judge questions
+## Q&A: crisp answers
 
-- **"Is this real computer use?"** Yes. Each card is a fresh cloud browser driven by H's `holo4-27b` agent, seeing screenshots and clicking. The live screenshots on the card are the agent's own observations from the H API. The sites are our mock dark-pattern sites, because we can't cancel real accounts on stage.
-- **"Why not just call an API?"** These companies don't offer a cancel API. That's the point. The only interface is a UI designed to stop you, which is exactly what only a computer-use agent can get through.
-- **"How do you stop it doing something dumb?"** A written policy is passed through our `get_subscription_context` tool. Any fee goes through `ask_user` to a human, with a 90-second timeout that defaults to *no*. The agent can only claim success with a confirmation code from the site, logged through `log_cancellation`.
-- **"What did you build vs. what's H?"** H provides the agent model, the cloud browsers, the vault, schedules and sessions. We built the custom agent spec and policy, the three custom tools, our own agent loop that serves them (long-polling `changes`, posting `tool_results`), subscription detection, the dashboard, the voice layer and the mock sites.
-- **"Memory?"** We tried H agent memory: the agent saves each site's cancel path and reuses it. It cut steps from 21 to 18 but saved no time, so it's off in the demo build.
+**Why mock sites?**
+We can't cancel real accounts live on stage, and real sites change daily. Each mock packs the dark patterns real services use: hidden links, guilt trips, fake countdowns, pre-selected "pause", decoy buttons, fees. The agent isn't scripted for them. It gets one generic policy and finds its own way. Adding a real site is a catalog entry plus a vault item.
+
+**Is it really computer use?**
+Yes. Each card is a fresh H cloud browser driven by `holo4-27b` from screenshots: it clicks, types, scrolls and reads. The images on the cards are the agent's own observations. Nothing calls a site API, and none of these sites has a cancel API.
+
+**How reliable is it?**
+12 out of 12 parallel "Cancel all 3" runs today, so 36 cancellations, with 7 of those runs on the public cloud URL. A typical run is 100 to 120 s for all three. We run our own agent loop over the raw API with:
+- idempotent session creation
+- de-duplicated tool calls (H delivers them at least once)
+- a 3-session cap
+- "one live run per site"
+
+The agent may only claim success with the site's confirmation code.
+
+**What stops it doing something bad?**
+- A written policy, delivered through our `get_subscription_context` tool: decline every offer, never pay without asking.
+- Any fee goes to `ask_user`, a human approval pop-up, and no answer in 90 s means *no*.
+- Passwords live in H's vault, never in our app, our logs or the model's context.
+- The live app is passcode-protected on every API route.
+
+**What does it cost?**
+- **Per cancellation:** 12 to 23 agent steps, roughly 165k to 350k input tokens (about two thirds served from cache) and 2k to 4k output tokens on `holo4-27b`. That's under 2 minutes of cloud browser time.
+- **Platform cost:** the backend is one small always-on container.
+- **Detection:** deterministic, so it costs nothing.
+
+**How does it scale?**
+- Sessions are independent, so parallelism is limited only by the H org's concurrency (3 on our plan). The backend queues the rest with a semaphore.
+- Schedules spread cancellations over time, because each trial fires the day before it converts.
+- Supporting more sites is configuration, not code.
+
+**Why voice?**
+"Cancel my gym" is the natural way to ask. Hearing the fee question means you can approve without watching the screen. ElevenLabs Scribe handles speech-to-text, ElevenLabs reads the questions and results aloud, and the browser's own speech is the fallback.
+
+**What's next?**
+- Open Banking feeds instead of CSV upload, and email scanning to catch trials before the first charge.
+- More real sites, using H agent memory to remember each site's cancel path. We tested it: the step count dropped and the timing stayed the same.
+- Schedules' completion probes to verify every cancellation.
+- Keeping the confirmation code and session trace as evidence if a merchant keeps charging.
+
+**What did you build versus what H provides?**
+- **H provides** the model, the cloud browsers, the vault, sessions and schedules.
+- **We built:**
+  - the agent spec and dark-pattern policy, plus the three custom tools
+  - our agent loop that serves those tools, and the schedule watcher
+  - subscription detection, the dashboard, voice and the passcode gate
+  - three dark-pattern sites and the test and recording tooling
