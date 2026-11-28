@@ -27,6 +27,7 @@ H_STATE_PATH = DATA_DIR / "h_state.json"  # ids created by scripts/setup_h.py (n
 MAX_PARALLEL = int(os.environ.get("MAX_PARALLEL", "3"))
 ASK_USER_TIMEOUT_S = int(os.environ.get("ASK_USER_TIMEOUT_S", "90"))
 USE_VAULT = os.environ.get("USE_VAULT", "1") == "1"
+DEMO_PASSCODE = os.environ.get("DEMO_PASSCODE", "")  # empty = no gate
 
 
 def h_state() -> dict:

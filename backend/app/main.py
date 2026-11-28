@@ -1,12 +1,14 @@
 """Subscription Killer backend: FIND (CSV) → REMIND (dashboard API) → CANCEL (our H agent loop, live over SSE)."""
 import asyncio
+import hashlib
+import hmac
 import json
 import time
 import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -18,6 +20,64 @@ from .tools import ToolBox
 FRONTEND = config.ROOT / "frontend"
 app = FastAPI(title="Subscription Killer")
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
+
+# ---------------- passcode gate (page + every /api route) ----------------
+COOKIE = "sk_pass"
+
+
+def _token() -> str:
+    return hashlib.sha256(("subkiller:" + config.DEMO_PASSCODE).encode()).hexdigest()
+
+
+def _ok_key(k: str | None) -> bool:
+    return bool(k) and hmac.compare_digest(k.strip(), config.DEMO_PASSCODE)
+
+
+def _authed(request: Request) -> bool:
+    if not config.DEMO_PASSCODE:
+        return True
+    c = request.cookies.get(COOKIE)
+    return (bool(c) and hmac.compare_digest(c, _token())) or _ok_key(request.headers.get("x-demo-key"))
+
+
+def _with_cookie(resp: Response, request: Request) -> Response:
+    resp.set_cookie(COOKIE, _token(), max_age=7 * 86400, httponly=True, samesite="lax",
+                    secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https")
+    return resp
+
+
+GATE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subscription Killer</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#E4E8EE;color:#1B2440;font-family:system-ui,sans-serif}
+form{background:#FCFCFA;padding:28px;border-radius:14px;width:min(340px,calc(100vw - 32px));box-shadow:0 18px 40px -24px rgba(27,36,64,.45)}
+h1{margin:0 0 6px;font-size:22px}p{margin:0 0 16px;color:#4A5470;font-size:14px}
+input{width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #B9C1D0;border-radius:10px;font-size:16px}
+button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:#1B2440;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.err{color:#C8102E;font-size:14px;margin-top:10px}</style></head><body>
+<form method="post" action="/unlock"><h1>Subscription Killer</h1><p>Enter the demo passcode.</p>
+<input name="key" type="password" autocomplete="current-password" aria-label="Passcode" autofocus required>
+<button type="submit">Open the demo</button>__ERR__</form></body></html>"""
+
+
+@app.middleware("http")
+async def gate(request: Request, call_next):
+    path = request.url.path
+    if config.DEMO_PASSCODE and not path.startswith("/static/") and path != "/unlock":
+        if path == "/" and _ok_key(request.query_params.get("key")):
+            return _with_cookie(RedirectResponse("/", status_code=303), request)
+        if not _authed(request):
+            if path.startswith("/api/"):
+                return JSONResponse({"detail": "Passcode required"}, status_code=401)
+            return HTMLResponse(GATE.replace("__ERR__", ""), status_code=401)
+    return await call_next(request)
+
+
+@app.post("/unlock")
+async def unlock(request: Request):
+    form = await request.form()
+    if not _ok_key(str(form.get("key") or "")):
+        return HTMLResponse(GATE.replace("__ERR__", '<div class="err">That passcode is not right.</div>'), status_code=401)
+    return _with_cookie(RedirectResponse("/", status_code=303), request)
 
 # ---------------- live event bus (SSE) ----------------
 _subscribers: set[asyncio.Queue] = set()

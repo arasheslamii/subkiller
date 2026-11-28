@@ -12,7 +12,7 @@ from dotenv import dotenv_values
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = ["HAI_API_KEY", "H_BASE_URL", "H_AGENT_NAME", "H_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
         "ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID", "STREAMFLIX_URL", "FITGYM_URL", "CALMLY_URL",
-        "MAX_PARALLEL", "ASK_USER_TIMEOUT_S", "USE_VAULT"]
+        "MAX_PARALLEL", "ASK_USER_TIMEOUT_S", "USE_VAULT", "DEMO_PASSCODE"]
 
 env = dotenv_values(ROOT / ".env")
 pairs = [f"{k}={env[k]}" for k in KEYS if env.get(k)]

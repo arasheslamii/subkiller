@@ -20,8 +20,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--url", default="http://localhost:8000/")
 ap.add_argument("--approve-after", type=float, default=5.0, help="seconds to leave the approval card on screen")
 ap.add_argument("--max-wait", type=int, default=420)
+ap.add_argument("--key", help="demo passcode (default: DEMO_PASSCODE from .env)")
 ap.add_argument("--voice", help="WAV file fed to Chrome as the microphone; start the runs by voice instead of the button")
 args = ap.parse_args()
+if not args.key:
+    from dotenv import dotenv_values
+    args.key = dotenv_values(ROOT / ".env").get("DEMO_PASSCODE")
 
 OUT.mkdir(parents=True, exist_ok=True)
 stamp = time.strftime("%H%M")
@@ -34,7 +38,7 @@ with sync_playwright() as p:
     pg = ctx.new_page()
     said = []
     pg.on("response", lambda r: "/api/voice/" in r.url and said.append(f"{r.request.method} {r.url.split('/api/voice/')[1][:70]} -> {r.status}"))
-    pg.goto(args.url)
+    pg.goto(args.url + (f"?key={args.key}" if args.key else ""))
     time.sleep(1)
     pg.click("#btn-reset")
     time.sleep(2.5)
